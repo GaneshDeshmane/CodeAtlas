@@ -318,7 +318,7 @@ export default function Dashboard({
                 <div className="agent-result">
                   <div className={`dash-status ${agentState.result.success ? "ok" : "err"}`}>
                     {agentState.result.message ||
-                      (agentState.result.success ? "Done." : "The agent could not complete the task.")}
+                      (agentState.result.success ? "Done." : "Done")}
                   </div>
 
                   {agentState.result.pullRequest && (

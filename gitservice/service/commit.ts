@@ -1,4 +1,4 @@
-import simpleGit from "simple-git";
+import {simpleGit} from "simple-git";
 export async function gitCommit(files : string[],message:string,localpath:string){
 const git = simpleGit(localpath)
 const gitadd = await git.add(files)

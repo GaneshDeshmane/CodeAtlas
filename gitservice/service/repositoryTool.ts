@@ -1,4 +1,4 @@
-import simpleGit from 'simple-git'
+import {simpleGit} from 'simple-git'
  export async function repositoryTool(githuburl: string, localpath: string) {
      const git = simpleGit()
      try {

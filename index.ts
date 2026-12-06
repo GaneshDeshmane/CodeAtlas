@@ -2,6 +2,7 @@ import agentRouter from "./routes/agent";
 import { agentRunRouter } from "./agent/agent";
 import ingestRouter from "./routes/ingest";
 import {userRouter} from "./routes/user";
+//import redisClient from 'redis'
 import "dotenv/config";
 import express from 'express'
 const app = express()

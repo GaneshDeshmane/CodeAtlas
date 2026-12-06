@@ -14,7 +14,7 @@ import { createPullRequest } from "../gitservice/service/pull";
 import { message } from "./systemPrompt";
 import { tools } from "./toolPrompt";
 import { prisma } from "../db/db";
-
+import { rateLimit } from "../middleware/rate-limit.middleware";
 console.log("OLLAMA_API:", process.env.OLLAMA_API);
 
 export async function run(
@@ -245,10 +245,15 @@ export async function run(
 
 export const agentRunRouter = Router();
 
-agentRunRouter.post("/run", async (req, res) => {
-  if (!req.isAuthenticated()) {
+agentRunRouter.post("/run",rateLimit({
+    limit: 5,
+    windowSec: 60,
+    keyPrefix: "agent-run",
+  }),async (req, res,) => {
+  if (!req.isAuthenticated()){
     return res.status(401).json({ success: false, message: "Not signed in" });
   }
+
 
   const { repository, task } = req.body ?? {};
   if (typeof repository !== "string" || typeof task !== "string" || !task.trim()) {
