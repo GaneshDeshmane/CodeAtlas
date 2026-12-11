@@ -1,118 +1,170 @@
 # CodeAtlas
 
-CodeAtlas is an AI-powered tool I'm building to help understand GitHub repositories without having to go through every file manually.
+Ask questions about a GitHub repository, or describe a change in plain English and get a pull request.
 
-The idea is simple: give it a GitHub repo, let it process the code, and then ask questions about the codebase and get answers based on the actual code — not guesses.
+CodeAtlas ingests a repo, embeds its code, retrieves the chunks relevant to your question, and has a local LLM answer from them. You can also describe a change in simple language, and CodeAtlas automatically opens a pull request in the repo. I'm building the pipeline myself (no LangChain RAG abstractions, no vector-DB-as-a-service) to understand how embeddings, vector search and LLM orchestration fit together.
 
-I'm building the whole pipeline myself (no LangChain RAG abstractions, no vector DB-as-a-service) so I actually understand how embeddings, vector search, and LLM orchestration fit together under the hood.
+> **Status: work in progress.** The pipeline runs end to end, but it isn't ready to be exposed publicly. See [Known limitations](#known-limitations).
 
-**Status:** 🚧 Work in progress. The good news is it's further along than it sounds — the full pipeline actually runs end to end now. The catch is it's still rough around the edges and definitely not something I'd expose publicly yet (more on that below).
+## Features
 
-## What's actually working
+- Pulls a repo's metadata, default branch and file tree from its GitHub URL
+- Filters to the files worth indexing and fetches their contents
+- Splits files into chunks (1000 characters, 200 overlap)
+- Generates 768-dimension embeddings locally with `nomic-embed-text`
+- Stores everything in PostgreSQL with pgvector
+- Runs similarity search scoped to a single repository
+- Answers with `llama3.2:1b`, prompted to use only the retrieved code and cite sources
+- Returns the source chunks alongside each answer
+- Login through Auth0
+- Automatically generates a pull request from a plain-language description of the change
+- Rate limits agent runs to 5 per 60 seconds
 
-This used to just be a chunking/embedding pipeline. It's grown since then. Right now CodeAtlas can:
+Embeddings and generation run locally through Ollama, with no external AI API calls.
 
-- Take a GitHub repo URL and pull its metadata, default branch, and full file tree
-- Filter down to the files worth indexing and fetch their contents
-- Split files into chunks (LangChain's text splitter — 1000 chars, 200 overlap)
-- Generate embeddings for each chunk locally using Ollama + `nomic-embed-text` (768 dimensions)
-- Store everything in Postgres with pgvector
-- Take a question, embed it, run a similarity search scoped to a specific repo, and pull back the top matching chunks
-- Feed those chunks into a local LLM (`llama3.2:1b` via Ollama) with a prompt that forces it to answer only from the retrieved code and cite its sources
-- Return the answer along with the source chunks it used, so you can actually check its work
-
-So the "ask questions about a codebase" part — the whole point of the project — works now. I also wired up login with Auth0/OAuth, and there's an early sandboxed file-read/edit tool sitting in `agent/` that isn't hooked up to anything yet — that's for later, once I get to the "let it actually propose code changes" stage.
-
-## Tech I'm using
-
-- TypeScript + Bun
-- Express
-- GitHub API
-- LangChain Text Splitters
-- Ollama (running `nomic-embed-text` for embeddings, `llama3.2:1b` for generation — all local, no external API calls for the AI parts)
-- PostgreSQL + pgvector
-- Prisma
-- Auth0 + Passport for login
-
-## How it flows
+## How it works
 
 ```
 GitHub repo URL
-   → metadata + file tree
-   → file contents
-   → chunking
-   → embeddings (Ollama, 768-dim)
-   → Postgres + pgvector
-   → similarity search on a question
-   → grounded prompt → local LLM
-   → answer + cited sources
+  → metadata + file tree
+  → file contents
+  → chunking
+  → embeddings (Ollama)
+  → PostgreSQL + pgvector
+
+Question
+  → embedding
+  → similarity search
+  → grounded prompt
+  → local LLM
+  → answer + cited sources
 ```
-## Architecture:
-<img width="1053" height="695" alt="Screenshot 2026-09-13 at 11 14 14 PM" src="https://github.com/user-attachments/assets/85e2d686-15ff-4c2f-940b-32944ea3a9b2" />
 
-## Running it yourself
+### Pull request agent
 
-Heads up — I haven't written a proper setup guide yet, this is reconstructed from the `.env` variables the code expects, so if something's missing, that's probably why.
+```
+Task in plain language
+  → clone repo and create a branch
+  → qwen3.5:4b searches, reads and edits code (up to 10 steps)
+  → commit and push
+  → pull request
+```
 
-1. You'll need Bun, Postgres with pgvector enabled, and Ollama running locally with `nomic-embed-text` and `llama3.2:1b` pulled.
-2. `bun install`
-3. Drop a `.env` file in the root with:
+![CodeAtlas architecture](https://github.com/user-attachments/assets/85e2d686-15ff-4c2f-940b-32944ea3a9b2)
+
+## Tech stack
+
+| Layer | Tools |
+| --- | --- |
+| Runtime and API | TypeScript, Bun, Express |
+| Data | PostgreSQL, pgvector, Prisma |
+| AI | Ollama (`nomic-embed-text`, `llama3.2:1b`, `qwen3.5:4b`), LangChain Text Splitters |
+| Integrations | GitHub API, Auth0, Passport |
+
+## Getting started
+
+### Prerequisites
+
+- [Bun](https://bun.sh)
+- PostgreSQL with the pgvector extension
+- [Ollama](https://ollama.com), running locally
+- Git
+- A GitHub token with write access to repos where you want pull requests opened
+- An Auth0 application
+
+### Setup
+
+1. Pull the models:
+
+   ```bash
+   ollama pull nomic-embed-text
+   ollama pull llama3.2:1b
+   ollama pull qwen3.5:4b
    ```
+
+2. Install dependencies:
+
+   ```bash
+   bun install
+   ```
+
+3. Create a `.env` file in the project root:
+
+   ```env
    DATABASE_URL=postgresql://...
    OLLAMA_API=http://localhost:11434
    GITHUB_TOKEN=your_github_token
-   SESSION_SECRET=whatever_random_string
+   SESSION_SECRET=a_long_random_string
    AUTH0_DOMAIN=your-tenant.auth0.com
    AUTH0_CLIENT_ID=...
    AUTH0_CLIENT_SECRET=...
    BACKEND_URL=http://localhost:3001
    FRONTEND_URL=http://localhost:5173
    ```
-4. `bunx prisma migrate deploy`
-5. `bun index.ts` — runs on port 3001
-6. Ingest a repo:
+
+4. Apply the database migrations:
+
    ```bash
-   curl -X POST http://localhost:3001/ingestion \
-     -H "Content-Type: application/json" \
-     -d '{"repository": "https://github.com/owner/repo"}'
-   ```
-7. Ask it something:
-   ```bash
-   curl -X POST http://localhost:3001/agent \
-     -H "Content-Type: application/json" \
-     -d '{"repository": "https://github.com/owner/repo", "question": "how does auth work here?"}'
+   bunx prisma migrate deploy
    ```
 
-## Being honest about what's not ready yet
+5. Start the server on port 3001:
 
-I'd rather list this stuff than have someone find it the hard way:
+   ```bash
+   bun index.ts
+   ```
 
-- **Re-ingesting a repo isn't handled gracefully.** If you ingest the same repo twice right now it'll probably just error out on the unique constraint instead of updating.
-- **No rate limiting or batching yet**, so bigger repos are going to be slow and could get me rate-limited by GitHub or hammer my local Ollama instance.
-- **No tests, no CI.** There's a couple of scratch files (`test-chunk.ts`, `test2.ts`, etc.) from when I was poking at things manually, not a real test suite.
-- **There's leftover debug stuff in the code** — commented-out blocks, some console.logs I forgot to clean up, a typo'd error message I need to fix.
-- **Not much input validation** beyond basic type checks, so a malformed repo URL or a huge repo could break things in unexpected ways.
-- **No license yet.**
+## Usage
 
-## What's next
+Ingest a repository:
 
-- Make ingestion idempotent (update instead of erroring on re-ingest)
-- Add rate limiting / batching for GitHub and Ollama calls
-- Actually wire up the file-edit tool so CodeAtlas can propose code changes and open a PR once I approve it
-- Re-indexing when a repo updates
-- Write actual tests
-- Smarter, code-aware chunking instead of plain character splitting
+```bash
+curl -X POST http://localhost:3001/ingestion \
+  -H "Content-Type: application/json" \
+  -d '{"repository": "https://github.com/owner/repo"}'
+```
+
+Ask a question about it:
+
+```bash
+curl -X POST http://localhost:3001/agent \
+  -H "Content-Type: application/json" \
+  -d '{"repository": "https://github.com/owner/repo", "question": "How does auth work here?"}'
+```
+
+Open a pull request from a description of the change. Ingest the repo first, and send the cookie from a signed-in session:
+
+```bash
+curl -X POST http://localhost:3001/agent/run \
+  -H "Content-Type: application/json" \
+  -H "Cookie: <your_session_cookie>" \
+  -d '{"repository": "https://github.com/owner/repo", "task": "Fix the typo in the login error message"}'
+```
+
+The response includes the diff and the pull request URL. This endpoint allows 5 requests per 60 seconds.
+
+## Known limitations
+
+- Ingesting the same repo twice will likely fail on a unique constraint
+- No batching or throttling of GitHub and Ollama calls during ingestion, so large repos are slow and may hit GitHub rate limits
+- No automated tests or CI
+- Only basic input validation
+- Some debug code and scratch files still need cleanup
+- Pull requests always target `main`, so repos with a different default branch aren't supported yet
+- Review generated pull requests before merging them
+
+## Roadmap
+
+- [ ] Idempotent ingestion
+- [ ] Rate limiting and batching for GitHub and Ollama
+- [ ] Re-index when a repo updates
+- [ ] Automated tests and evals
+- [ ] Code-aware chunking
 
 ## Why I'm building this
 
-Mostly to learn by actually doing it, not by stitching together someone else's abstractions. Long term I want this to be something that genuinely understands a codebase and helps you work in it — not just another chatbot with your repo dumped into its context.
-
-
-Still very much a work in progress. If you're poking around the code and something looks half-finished, that's because it is 😅
+To learn by doing it, not by stitching together someone else's abstractions. Long term, I want CodeAtlas to genuinely understand a codebase and help you work in it.
 
 ## License
 
-CodeAtlas is licensed under the Apache License 2.0.
-
-See the [LICENSE](./LICENSE) file for details.
-
+Licensed under the Apache License 2.0. See [LICENSE](./LICENSE).
