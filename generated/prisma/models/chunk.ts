@@ -40,27 +40,27 @@ export type ChunkSumAggregateOutputType = {
 
 export type ChunkMinAggregateOutputType = {
   chunkId: number | null
-  content: string | null
   position: number | null
   filesId: number | null
+  content: string | null
   createdAt: Date | null
   updatedAt: Date | null
 }
 
 export type ChunkMaxAggregateOutputType = {
   chunkId: number | null
-  content: string | null
   position: number | null
   filesId: number | null
+  content: string | null
   createdAt: Date | null
   updatedAt: Date | null
 }
 
 export type ChunkCountAggregateOutputType = {
   chunkId: number
-  content: number
   position: number
   filesId: number
+  content: number
   createdAt: number
   updatedAt: number
   _all: number
@@ -81,27 +81,27 @@ export type ChunkSumAggregateInputType = {
 
 export type ChunkMinAggregateInputType = {
   chunkId?: true
-  content?: true
   position?: true
   filesId?: true
+  content?: true
   createdAt?: true
   updatedAt?: true
 }
 
 export type ChunkMaxAggregateInputType = {
   chunkId?: true
-  content?: true
   position?: true
   filesId?: true
+  content?: true
   createdAt?: true
   updatedAt?: true
 }
 
 export type ChunkCountAggregateInputType = {
   chunkId?: true
-  content?: true
   position?: true
   filesId?: true
+  content?: true
   createdAt?: true
   updatedAt?: true
   _all?: true
@@ -195,9 +195,9 @@ export type chunkGroupByArgs<ExtArgs extends runtime.Types.Extensions.InternalAr
 
 export type ChunkGroupByOutputType = {
   chunkId: number
-  content: string
   position: number
   filesId: number
+  content: string
   createdAt: Date
   updatedAt: Date
   _count: ChunkCountAggregateOutputType | null
@@ -227,9 +227,9 @@ export type chunkWhereInput = {
   OR?: Prisma.chunkWhereInput[]
   NOT?: Prisma.chunkWhereInput | Prisma.chunkWhereInput[]
   chunkId?: Prisma.IntFilter<"chunk"> | number
-  content?: Prisma.StringFilter<"chunk"> | string
   position?: Prisma.IntFilter<"chunk"> | number
   filesId?: Prisma.IntFilter<"chunk"> | number
+  content?: Prisma.StringFilter<"chunk"> | string
   createdAt?: Prisma.DateTimeFilter<"chunk"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"chunk"> | Date | string
   files?: Prisma.XOR<Prisma.FilesScalarRelationFilter, Prisma.filesWhereInput>
@@ -238,9 +238,9 @@ export type chunkWhereInput = {
 
 export type chunkOrderByWithRelationInput = {
   chunkId?: Prisma.SortOrder
-  content?: Prisma.SortOrder
   position?: Prisma.SortOrder
   filesId?: Prisma.SortOrder
+  content?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   files?: Prisma.filesOrderByWithRelationInput
@@ -252,9 +252,9 @@ export type chunkWhereUniqueInput = Prisma.AtLeast<{
   AND?: Prisma.chunkWhereInput | Prisma.chunkWhereInput[]
   OR?: Prisma.chunkWhereInput[]
   NOT?: Prisma.chunkWhereInput | Prisma.chunkWhereInput[]
-  content?: Prisma.StringFilter<"chunk"> | string
   position?: Prisma.IntFilter<"chunk"> | number
   filesId?: Prisma.IntFilter<"chunk"> | number
+  content?: Prisma.StringFilter<"chunk"> | string
   createdAt?: Prisma.DateTimeFilter<"chunk"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"chunk"> | Date | string
   files?: Prisma.XOR<Prisma.FilesScalarRelationFilter, Prisma.filesWhereInput>
@@ -263,9 +263,9 @@ export type chunkWhereUniqueInput = Prisma.AtLeast<{
 
 export type chunkOrderByWithAggregationInput = {
   chunkId?: Prisma.SortOrder
-  content?: Prisma.SortOrder
   position?: Prisma.SortOrder
   filesId?: Prisma.SortOrder
+  content?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   _count?: Prisma.chunkCountOrderByAggregateInput
@@ -280,16 +280,16 @@ export type chunkScalarWhereWithAggregatesInput = {
   OR?: Prisma.chunkScalarWhereWithAggregatesInput[]
   NOT?: Prisma.chunkScalarWhereWithAggregatesInput | Prisma.chunkScalarWhereWithAggregatesInput[]
   chunkId?: Prisma.IntWithAggregatesFilter<"chunk"> | number
-  content?: Prisma.StringWithAggregatesFilter<"chunk"> | string
   position?: Prisma.IntWithAggregatesFilter<"chunk"> | number
   filesId?: Prisma.IntWithAggregatesFilter<"chunk"> | number
+  content?: Prisma.StringWithAggregatesFilter<"chunk"> | string
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"chunk"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"chunk"> | Date | string
 }
 
 export type chunkCreateInput = {
-  content: string
   position: number
+  content: string
   createdAt?: Date | string
   updatedAt?: Date | string
   files: Prisma.filesCreateNestedOneWithoutChunkInput
@@ -298,17 +298,17 @@ export type chunkCreateInput = {
 
 export type chunkUncheckedCreateInput = {
   chunkId?: number
-  content: string
   position: number
   filesId: number
+  content: string
   createdAt?: Date | string
   updatedAt?: Date | string
   embedding?: Prisma.embeddingUncheckedCreateNestedOneWithoutChunkInput
 }
 
 export type chunkUpdateInput = {
-  content?: Prisma.StringFieldUpdateOperationsInput | string
   position?: Prisma.IntFieldUpdateOperationsInput | number
+  content?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   files?: Prisma.filesUpdateOneRequiredWithoutChunkNestedInput
@@ -317,9 +317,9 @@ export type chunkUpdateInput = {
 
 export type chunkUncheckedUpdateInput = {
   chunkId?: Prisma.IntFieldUpdateOperationsInput | number
-  content?: Prisma.StringFieldUpdateOperationsInput | string
   position?: Prisma.IntFieldUpdateOperationsInput | number
   filesId?: Prisma.IntFieldUpdateOperationsInput | number
+  content?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   embedding?: Prisma.embeddingUncheckedUpdateOneWithoutChunkNestedInput
@@ -327,25 +327,25 @@ export type chunkUncheckedUpdateInput = {
 
 export type chunkCreateManyInput = {
   chunkId?: number
-  content: string
   position: number
   filesId: number
+  content: string
   createdAt?: Date | string
   updatedAt?: Date | string
 }
 
 export type chunkUpdateManyMutationInput = {
-  content?: Prisma.StringFieldUpdateOperationsInput | string
   position?: Prisma.IntFieldUpdateOperationsInput | number
+  content?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
 export type chunkUncheckedUpdateManyInput = {
   chunkId?: Prisma.IntFieldUpdateOperationsInput | number
-  content?: Prisma.StringFieldUpdateOperationsInput | string
   position?: Prisma.IntFieldUpdateOperationsInput | number
   filesId?: Prisma.IntFieldUpdateOperationsInput | number
+  content?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -362,9 +362,9 @@ export type chunkOrderByRelationAggregateInput = {
 
 export type chunkCountOrderByAggregateInput = {
   chunkId?: Prisma.SortOrder
-  content?: Prisma.SortOrder
   position?: Prisma.SortOrder
   filesId?: Prisma.SortOrder
+  content?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -377,18 +377,18 @@ export type chunkAvgOrderByAggregateInput = {
 
 export type chunkMaxOrderByAggregateInput = {
   chunkId?: Prisma.SortOrder
-  content?: Prisma.SortOrder
   position?: Prisma.SortOrder
   filesId?: Prisma.SortOrder
+  content?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
 
 export type chunkMinOrderByAggregateInput = {
   chunkId?: Prisma.SortOrder
-  content?: Prisma.SortOrder
   position?: Prisma.SortOrder
   filesId?: Prisma.SortOrder
+  content?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -455,8 +455,8 @@ export type chunkUpdateOneRequiredWithoutEmbeddingNestedInput = {
 }
 
 export type chunkCreateWithoutFilesInput = {
-  content: string
   position: number
+  content: string
   createdAt?: Date | string
   updatedAt?: Date | string
   embedding?: Prisma.embeddingCreateNestedOneWithoutChunkInput
@@ -464,8 +464,8 @@ export type chunkCreateWithoutFilesInput = {
 
 export type chunkUncheckedCreateWithoutFilesInput = {
   chunkId?: number
-  content: string
   position: number
+  content: string
   createdAt?: Date | string
   updatedAt?: Date | string
   embedding?: Prisma.embeddingUncheckedCreateNestedOneWithoutChunkInput
@@ -502,16 +502,16 @@ export type chunkScalarWhereInput = {
   OR?: Prisma.chunkScalarWhereInput[]
   NOT?: Prisma.chunkScalarWhereInput | Prisma.chunkScalarWhereInput[]
   chunkId?: Prisma.IntFilter<"chunk"> | number
-  content?: Prisma.StringFilter<"chunk"> | string
   position?: Prisma.IntFilter<"chunk"> | number
   filesId?: Prisma.IntFilter<"chunk"> | number
+  content?: Prisma.StringFilter<"chunk"> | string
   createdAt?: Prisma.DateTimeFilter<"chunk"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"chunk"> | Date | string
 }
 
 export type chunkCreateWithoutEmbeddingInput = {
-  content: string
   position: number
+  content: string
   createdAt?: Date | string
   updatedAt?: Date | string
   files: Prisma.filesCreateNestedOneWithoutChunkInput
@@ -519,9 +519,9 @@ export type chunkCreateWithoutEmbeddingInput = {
 
 export type chunkUncheckedCreateWithoutEmbeddingInput = {
   chunkId?: number
-  content: string
   position: number
   filesId: number
+  content: string
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -543,8 +543,8 @@ export type chunkUpdateToOneWithWhereWithoutEmbeddingInput = {
 }
 
 export type chunkUpdateWithoutEmbeddingInput = {
-  content?: Prisma.StringFieldUpdateOperationsInput | string
   position?: Prisma.IntFieldUpdateOperationsInput | number
+  content?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   files?: Prisma.filesUpdateOneRequiredWithoutChunkNestedInput
@@ -552,24 +552,24 @@ export type chunkUpdateWithoutEmbeddingInput = {
 
 export type chunkUncheckedUpdateWithoutEmbeddingInput = {
   chunkId?: Prisma.IntFieldUpdateOperationsInput | number
-  content?: Prisma.StringFieldUpdateOperationsInput | string
   position?: Prisma.IntFieldUpdateOperationsInput | number
   filesId?: Prisma.IntFieldUpdateOperationsInput | number
+  content?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
 export type chunkCreateManyFilesInput = {
   chunkId?: number
-  content: string
   position: number
+  content: string
   createdAt?: Date | string
   updatedAt?: Date | string
 }
 
 export type chunkUpdateWithoutFilesInput = {
-  content?: Prisma.StringFieldUpdateOperationsInput | string
   position?: Prisma.IntFieldUpdateOperationsInput | number
+  content?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   embedding?: Prisma.embeddingUpdateOneWithoutChunkNestedInput
@@ -577,8 +577,8 @@ export type chunkUpdateWithoutFilesInput = {
 
 export type chunkUncheckedUpdateWithoutFilesInput = {
   chunkId?: Prisma.IntFieldUpdateOperationsInput | number
-  content?: Prisma.StringFieldUpdateOperationsInput | string
   position?: Prisma.IntFieldUpdateOperationsInput | number
+  content?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   embedding?: Prisma.embeddingUncheckedUpdateOneWithoutChunkNestedInput
@@ -586,8 +586,8 @@ export type chunkUncheckedUpdateWithoutFilesInput = {
 
 export type chunkUncheckedUpdateManyWithoutFilesInput = {
   chunkId?: Prisma.IntFieldUpdateOperationsInput | number
-  content?: Prisma.StringFieldUpdateOperationsInput | string
   position?: Prisma.IntFieldUpdateOperationsInput | number
+  content?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -596,9 +596,9 @@ export type chunkUncheckedUpdateManyWithoutFilesInput = {
 
 export type chunkSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   chunkId?: boolean
-  content?: boolean
   position?: boolean
   filesId?: boolean
+  content?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   files?: boolean | Prisma.filesDefaultArgs<ExtArgs>
@@ -607,9 +607,9 @@ export type chunkSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
 
 export type chunkSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   chunkId?: boolean
-  content?: boolean
   position?: boolean
   filesId?: boolean
+  content?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   files?: boolean | Prisma.filesDefaultArgs<ExtArgs>
@@ -617,9 +617,9 @@ export type chunkSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensi
 
 export type chunkSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   chunkId?: boolean
-  content?: boolean
   position?: boolean
   filesId?: boolean
+  content?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   files?: boolean | Prisma.filesDefaultArgs<ExtArgs>
@@ -627,14 +627,14 @@ export type chunkSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensi
 
 export type chunkSelectScalar = {
   chunkId?: boolean
-  content?: boolean
   position?: boolean
   filesId?: boolean
+  content?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type chunkOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"chunkId" | "content" | "position" | "filesId" | "createdAt" | "updatedAt", ExtArgs["result"]["chunk"]>
+export type chunkOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"chunkId" | "position" | "filesId" | "content" | "createdAt" | "updatedAt", ExtArgs["result"]["chunk"]>
 export type chunkInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   files?: boolean | Prisma.filesDefaultArgs<ExtArgs>
   embedding?: boolean | Prisma.chunk$embeddingArgs<ExtArgs>
@@ -654,9 +654,9 @@ export type $chunkPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs 
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     chunkId: number
-    content: string
     position: number
     filesId: number
+    content: string
     createdAt: Date
     updatedAt: Date
   }, ExtArgs["result"]["chunk"]>
@@ -1085,9 +1085,9 @@ export interface Prisma__chunkClient<T, Null = never, ExtArgs extends runtime.Ty
  */
 export interface chunkFieldRefs {
   readonly chunkId: Prisma.FieldRef<"chunk", 'Int'>
-  readonly content: Prisma.FieldRef<"chunk", 'String'>
   readonly position: Prisma.FieldRef<"chunk", 'Int'>
   readonly filesId: Prisma.FieldRef<"chunk", 'Int'>
+  readonly content: Prisma.FieldRef<"chunk", 'String'>
   readonly createdAt: Prisma.FieldRef<"chunk", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"chunk", 'DateTime'>
 }

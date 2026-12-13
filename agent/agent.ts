@@ -15,7 +15,9 @@ import { message } from "./systemPrompt";
 import { tools } from "./toolPrompt";
 import { prisma } from "../db/db";
 import { rateLimit } from "../middleware/rate-limit.middleware";
-console.log("OLLAMA_API:", process.env.OLLAMA_API);
+import { Groq } from "groq-sdk";
+
+const groq = new Groq();
 
 export async function run(
   query: string,
@@ -28,11 +30,11 @@ export async function run(
 ) {
   const messages = [
     {
-      role: "system",
+      role: "system" as const,
       content: message
     },
     {
-      role: "user",
+      role: "user" as const,
       content: query
     }
   ];
@@ -53,6 +55,7 @@ export async function run(
     const knownPath = new Set<string>();
     const changedFiles = new Set<string>();
     let valuemessage = "";
+    let completed = false;
 
     while (count < max_count) {
       count = count + 1;
@@ -60,90 +63,112 @@ export async function run(
       console.log("Count:", count);
       console.log("MESSAGES:", JSON.stringify(messages, null, 2));
 
-      const repo = await fetch("http://localhost:11434/api/chat", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          model: "qwen3.5:4b",
-          messages,
-          tools: tools,
-          stream: false
-        })
-      });
+      const repo = await groq.chat.completions.create({
+  model: process.env.GROQ_AGENT_MODEL || "openai/gpt-oss-120b",
+  messages,
+  tools,
+  tool_choice: "auto",
+  temperature: 1,
+  max_completion_tokens: 2048,
+  reasoning_effort: "medium",
+  stream: false,
+});
 
-      if (!repo.ok) {
-        return {
-          success: false,
-          message: `Ollama request failed: ${repo.status}`
-        };
+      const assistantMessage = repo.choices[0]?.message;
+
+      if (!assistantMessage) {
+        throw new Error("Groq returned an empty response");
       }
 
-      const data = await repo.json();
-      console.log(data);
+      const toolCalls = assistantMessage.tool_calls ?? [];
 
-      const toolCalls = data.message?.tool_calls;
-
-      if (!toolCalls || toolCalls.length === 0) {
-        valuemessage = data.message?.content || "";
+      if (toolCalls.length === 0) {
+        valuemessage = assistantMessage.content || "";
+        completed = true;
         break;
       }
 
-      messages.push({
-        role: "assistant",
-        content: data.message.content || "",
-        tool_calls: toolCalls
-      });
+      messages.push(assistantMessage);
 
-      const toolCall = toolCalls[0];
-      const toolName = toolCall.function.name;
-      const args = toolCall.function.arguments;
-      let result;
+      for (const toolCall of toolCalls) {
+        const toolName = toolCall.function.name;
+        let args;
 
-      if (toolName === "searchCode") {
-        result = await searchCode(repository,repositoryId);
+        try {
+          args = JSON.parse(toolCall.function.arguments || "{}");
+        } catch {
+          messages.push({
+            role: "tool",
+            content: JSON.stringify({
+              error: "Invalid tool arguments"
+            }),
+            tool_call_id: toolCall.id
+          });
 
-        for (const item of result) {
-          knownPath.add(item.path);
+          continue;
         }
-      } else if (toolName === "readFile") {
-        if (!knownPath.has(args.filePath)) {
-          result = {
-            error: `Invalid file path: ${args.filePath}. The path was not returned by searchCode.`
-          };
-        } else {
-          result = await readFile(workspace, args.filePath);
-        }
-      } else if (toolName === "editFile") {
-        if (knownPath.has(args.filePath)) {
-          result = await editFile(
-            workspace,
-            args.filePath,
-            args.oldCode,
-            args.newCode
-          );
 
-          if (!result?.error) {
-            changedFiles.add(args.filePath);
+        let result;
+
+        try {
+          if (toolName === "searchCode") {
+            result = await searchCode(repository, repositoryId);
+
+            for (const item of result) {
+              knownPath.add(item.path);
+            }
+          } else if (toolName === "readFile") {
+            if (!knownPath.has(args.filePath)) {
+              result = {
+                error: `Invalid file path: ${args.filePath}. The path was not returned by searchCode.`
+              };
+            } else {
+              result = await readFile(workspace, args.filePath);
+            }
+          } else if (toolName === "editFile") {
+            if (knownPath.has(args.filePath)) {
+              result = await editFile(
+                workspace,
+                args.filePath,
+                args.oldCode,
+                args.newCode
+              );
+
+              if (!result?.error) {
+                changedFiles.add(args.filePath);
+              }
+            } else {
+              result = {
+                error: `Invalid file path: ${args.filePath}. The path was not returned by searchCode.`
+              };
+            }
+          } else {
+            result = {
+              error: `Unknown tool: ${toolName}`
+            };
           }
-        } else {
+        } catch (err) {
           result = {
-            error: `Invalid file path: ${args.filePath}. The path was not returned by searchCode.`
+            error: err instanceof Error ? err.message : "Tool execution failed"
           };
         }
-      } else {
-        result = {
-          error: `Unknown tool: ${toolName}`
-        };
+
+        console.log("Tool:", toolName);
+        console.log("Result:", result);
+
+        messages.push({
+          role: "tool",
+          content: JSON.stringify(result),
+          tool_call_id: toolCall.id
+        });
       }
+    }
 
-      console.log("Tool:", toolName);
-      console.log("Result:", result);
-
-      messages.push({
-        role: "tool",
-        content: JSON.stringify(result),
-        tool_call_id: toolCall.id
-      });
+    if (!completed) {
+      return {
+        success: false,
+        message: "Agent reached the maximum number of iterations."
+      };
     }
 
     const GitDiff = await getDiff(workspace);
@@ -198,11 +223,11 @@ export async function run(
     );
 
     if (!pr.success) {
-      console.error("PR creation failed:", pr.message);
+      console.error("PR creation failed:", pr);
 
       return {
         success: false,
-        message: pr.message,
+        message: "Pull request creation failed",
         diff: GitDiff,
         commit
       };
@@ -227,40 +252,38 @@ export async function run(
   }
 }
 
- async function findRepositoryId(repositoryName: string): Promise<number | null>{
-  const repositoryId=await prisma.repository.findFirst({
-    where:{
-      name:repositoryName
+async function findRepositoryId(repositoryName: string): Promise<number | null> {
+  const repositoryId = await prisma.repository.findFirst({
+    where: {
+      name: repositoryName
     },
-    select:{
-      id:true
+    select: {
+      id: true
     }
-  })
-  return repositoryId?.id ??null
-  // if (!repositoryId) {
-  //   throw new Error("findRepositoryId is not implemented");
-  // }
-  
- }
+  });
+
+  return repositoryId?.id ?? null;
+}
 
 export const agentRunRouter = Router();
 
-agentRunRouter.post("/run",rateLimit({
-    limit: 5,
-    windowSec: 60,
-    keyPrefix: "agent-run",
-  }),async (req, res,) => {
-  if (!req.isAuthenticated()){
+agentRunRouter.post("/run", rateLimit({
+  limit: 5,
+  windowSec: 60,
+  keyPrefix: "agent-run",
+}), async (req, res) => {
+  if (!req.isAuthenticated()) {
     return res.status(401).json({ success: false, message: "Not signed in" });
   }
 
-
   const { repository, task } = req.body ?? {};
+
   if (typeof repository !== "string" || typeof task !== "string" || !task.trim()) {
     return res.status(400).json({ success: false, message: "repository and task are required" });
   }
 
   let url: URL;
+
   try {
     url = new URL(repository.trim());
   } catch {
@@ -268,6 +291,7 @@ agentRunRouter.post("/run",rateLimit({
   }
 
   const [owner, rawName] = url.pathname.split("/").filter(Boolean);
+
   if (url.hostname !== "github.com" || !owner || !rawName) {
     return res.status(400).json({ success: false, message: "Enter a valid https://github.com/owner/repo URL" });
   }
@@ -281,11 +305,11 @@ agentRunRouter.post("/run",rateLimit({
   let workspace: string | null = null;
 
   try {
-     const repositoryId = await findRepositoryId(repositoryName);
+    const repositoryId = await findRepositoryId(repositoryName);
 
-     if (repositoryId == null) {
-       return res.status(409).json({ success: false, message: "Ingest this repository first, then run the agent." });
-     }
+    if (repositoryId == null) {
+      return res.status(409).json({ success: false, message: "Ingest this repository first, then run the agent." });
+    }
 
     workspace = await fs.mkdtemp(path.join(os.tmpdir(), "codeatlas-"));
 
@@ -302,6 +326,7 @@ agentRunRouter.post("/run",rateLimit({
     return res.json(result);
   } catch (err) {
     console.error("Agent run failed:", err);
+
     return res.status(500).json({
       success: false,
       message: err instanceof Error ? err.message : "Agent run failed"

@@ -89,10 +89,10 @@ export type RepositoryScalarFieldEnum = (typeof RepositoryScalarFieldEnum)[keyof
 
 export const FilesScalarFieldEnum = {
   id: 'id',
-  path: 'path',
   fileContent: 'fileContent',
   repositoryId: 'repositoryId',
   createdAt: 'createdAt',
+  path: 'path',
   updatedAt: 'updatedAt'
 } as const
 
@@ -101,9 +101,9 @@ export type FilesScalarFieldEnum = (typeof FilesScalarFieldEnum)[keyof typeof Fi
 
 export const ChunkScalarFieldEnum = {
   chunkId: 'chunkId',
-  content: 'content',
   position: 'position',
   filesId: 'filesId',
+  content: 'content',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const

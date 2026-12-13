@@ -38,28 +38,28 @@ export type FilesSumAggregateOutputType = {
 
 export type FilesMinAggregateOutputType = {
   id: number | null
-  path: string | null
   fileContent: string | null
   repositoryId: number | null
   createdAt: Date | null
+  path: string | null
   updatedAt: Date | null
 }
 
 export type FilesMaxAggregateOutputType = {
   id: number | null
-  path: string | null
   fileContent: string | null
   repositoryId: number | null
   createdAt: Date | null
+  path: string | null
   updatedAt: Date | null
 }
 
 export type FilesCountAggregateOutputType = {
   id: number
-  path: number
   fileContent: number
   repositoryId: number
   createdAt: number
+  path: number
   updatedAt: number
   _all: number
 }
@@ -77,28 +77,28 @@ export type FilesSumAggregateInputType = {
 
 export type FilesMinAggregateInputType = {
   id?: true
-  path?: true
   fileContent?: true
   repositoryId?: true
   createdAt?: true
+  path?: true
   updatedAt?: true
 }
 
 export type FilesMaxAggregateInputType = {
   id?: true
-  path?: true
   fileContent?: true
   repositoryId?: true
   createdAt?: true
+  path?: true
   updatedAt?: true
 }
 
 export type FilesCountAggregateInputType = {
   id?: true
-  path?: true
   fileContent?: true
   repositoryId?: true
   createdAt?: true
+  path?: true
   updatedAt?: true
   _all?: true
 }
@@ -191,10 +191,10 @@ export type filesGroupByArgs<ExtArgs extends runtime.Types.Extensions.InternalAr
 
 export type FilesGroupByOutputType = {
   id: number
-  path: string
   fileContent: string
   repositoryId: number
   createdAt: Date
+  path: string
   updatedAt: Date
   _count: FilesCountAggregateOutputType | null
   _avg: FilesAvgAggregateOutputType | null
@@ -223,24 +223,24 @@ export type filesWhereInput = {
   OR?: Prisma.filesWhereInput[]
   NOT?: Prisma.filesWhereInput | Prisma.filesWhereInput[]
   id?: Prisma.IntFilter<"files"> | number
-  path?: Prisma.StringFilter<"files"> | string
   fileContent?: Prisma.StringFilter<"files"> | string
   repositoryId?: Prisma.IntFilter<"files"> | number
   createdAt?: Prisma.DateTimeFilter<"files"> | Date | string
+  path?: Prisma.StringFilter<"files"> | string
   updatedAt?: Prisma.DateTimeFilter<"files"> | Date | string
-  repository?: Prisma.XOR<Prisma.RepositoryScalarRelationFilter, Prisma.repositoryWhereInput>
   chunk?: Prisma.ChunkListRelationFilter
+  repository?: Prisma.XOR<Prisma.RepositoryScalarRelationFilter, Prisma.repositoryWhereInput>
 }
 
 export type filesOrderByWithRelationInput = {
   id?: Prisma.SortOrder
-  path?: Prisma.SortOrder
   fileContent?: Prisma.SortOrder
   repositoryId?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
+  path?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
-  repository?: Prisma.repositoryOrderByWithRelationInput
   chunk?: Prisma.chunkOrderByRelationAggregateInput
+  repository?: Prisma.repositoryOrderByWithRelationInput
 }
 
 export type filesWhereUniqueInput = Prisma.AtLeast<{
@@ -248,21 +248,21 @@ export type filesWhereUniqueInput = Prisma.AtLeast<{
   AND?: Prisma.filesWhereInput | Prisma.filesWhereInput[]
   OR?: Prisma.filesWhereInput[]
   NOT?: Prisma.filesWhereInput | Prisma.filesWhereInput[]
-  path?: Prisma.StringFilter<"files"> | string
   fileContent?: Prisma.StringFilter<"files"> | string
   repositoryId?: Prisma.IntFilter<"files"> | number
   createdAt?: Prisma.DateTimeFilter<"files"> | Date | string
+  path?: Prisma.StringFilter<"files"> | string
   updatedAt?: Prisma.DateTimeFilter<"files"> | Date | string
-  repository?: Prisma.XOR<Prisma.RepositoryScalarRelationFilter, Prisma.repositoryWhereInput>
   chunk?: Prisma.ChunkListRelationFilter
+  repository?: Prisma.XOR<Prisma.RepositoryScalarRelationFilter, Prisma.repositoryWhereInput>
 }, "id">
 
 export type filesOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
-  path?: Prisma.SortOrder
   fileContent?: Prisma.SortOrder
   repositoryId?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
+  path?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   _count?: Prisma.filesCountOrderByAggregateInput
   _avg?: Prisma.filesAvgOrderByAggregateInput
@@ -276,73 +276,73 @@ export type filesScalarWhereWithAggregatesInput = {
   OR?: Prisma.filesScalarWhereWithAggregatesInput[]
   NOT?: Prisma.filesScalarWhereWithAggregatesInput | Prisma.filesScalarWhereWithAggregatesInput[]
   id?: Prisma.IntWithAggregatesFilter<"files"> | number
-  path?: Prisma.StringWithAggregatesFilter<"files"> | string
   fileContent?: Prisma.StringWithAggregatesFilter<"files"> | string
   repositoryId?: Prisma.IntWithAggregatesFilter<"files"> | number
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"files"> | Date | string
+  path?: Prisma.StringWithAggregatesFilter<"files"> | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"files"> | Date | string
 }
 
 export type filesCreateInput = {
-  path: string
   fileContent: string
   createdAt?: Date | string
+  path: string
   updatedAt?: Date | string
-  repository: Prisma.repositoryCreateNestedOneWithoutFilesInput
   chunk?: Prisma.chunkCreateNestedManyWithoutFilesInput
+  repository: Prisma.repositoryCreateNestedOneWithoutFilesInput
 }
 
 export type filesUncheckedCreateInput = {
   id?: number
-  path: string
   fileContent: string
   repositoryId: number
   createdAt?: Date | string
+  path: string
   updatedAt?: Date | string
   chunk?: Prisma.chunkUncheckedCreateNestedManyWithoutFilesInput
 }
 
 export type filesUpdateInput = {
-  path?: Prisma.StringFieldUpdateOperationsInput | string
   fileContent?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  path?: Prisma.StringFieldUpdateOperationsInput | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  repository?: Prisma.repositoryUpdateOneRequiredWithoutFilesNestedInput
   chunk?: Prisma.chunkUpdateManyWithoutFilesNestedInput
+  repository?: Prisma.repositoryUpdateOneRequiredWithoutFilesNestedInput
 }
 
 export type filesUncheckedUpdateInput = {
   id?: Prisma.IntFieldUpdateOperationsInput | number
-  path?: Prisma.StringFieldUpdateOperationsInput | string
   fileContent?: Prisma.StringFieldUpdateOperationsInput | string
   repositoryId?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  path?: Prisma.StringFieldUpdateOperationsInput | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   chunk?: Prisma.chunkUncheckedUpdateManyWithoutFilesNestedInput
 }
 
 export type filesCreateManyInput = {
   id?: number
-  path: string
   fileContent: string
   repositoryId: number
   createdAt?: Date | string
+  path: string
   updatedAt?: Date | string
 }
 
 export type filesUpdateManyMutationInput = {
-  path?: Prisma.StringFieldUpdateOperationsInput | string
   fileContent?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  path?: Prisma.StringFieldUpdateOperationsInput | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
 export type filesUncheckedUpdateManyInput = {
   id?: Prisma.IntFieldUpdateOperationsInput | number
-  path?: Prisma.StringFieldUpdateOperationsInput | string
   fileContent?: Prisma.StringFieldUpdateOperationsInput | string
   repositoryId?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  path?: Prisma.StringFieldUpdateOperationsInput | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -358,10 +358,10 @@ export type filesOrderByRelationAggregateInput = {
 
 export type filesCountOrderByAggregateInput = {
   id?: Prisma.SortOrder
-  path?: Prisma.SortOrder
   fileContent?: Prisma.SortOrder
   repositoryId?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
+  path?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
 
@@ -372,19 +372,19 @@ export type filesAvgOrderByAggregateInput = {
 
 export type filesMaxOrderByAggregateInput = {
   id?: Prisma.SortOrder
-  path?: Prisma.SortOrder
   fileContent?: Prisma.SortOrder
   repositoryId?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
+  path?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
 
 export type filesMinOrderByAggregateInput = {
   id?: Prisma.SortOrder
-  path?: Prisma.SortOrder
   fileContent?: Prisma.SortOrder
   repositoryId?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
+  path?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
 
@@ -455,18 +455,18 @@ export type filesUpdateOneRequiredWithoutChunkNestedInput = {
 }
 
 export type filesCreateWithoutRepositoryInput = {
-  path: string
   fileContent: string
   createdAt?: Date | string
+  path: string
   updatedAt?: Date | string
   chunk?: Prisma.chunkCreateNestedManyWithoutFilesInput
 }
 
 export type filesUncheckedCreateWithoutRepositoryInput = {
   id?: number
-  path: string
   fileContent: string
   createdAt?: Date | string
+  path: string
   updatedAt?: Date | string
   chunk?: Prisma.chunkUncheckedCreateNestedManyWithoutFilesInput
 }
@@ -502,27 +502,27 @@ export type filesScalarWhereInput = {
   OR?: Prisma.filesScalarWhereInput[]
   NOT?: Prisma.filesScalarWhereInput | Prisma.filesScalarWhereInput[]
   id?: Prisma.IntFilter<"files"> | number
-  path?: Prisma.StringFilter<"files"> | string
   fileContent?: Prisma.StringFilter<"files"> | string
   repositoryId?: Prisma.IntFilter<"files"> | number
   createdAt?: Prisma.DateTimeFilter<"files"> | Date | string
+  path?: Prisma.StringFilter<"files"> | string
   updatedAt?: Prisma.DateTimeFilter<"files"> | Date | string
 }
 
 export type filesCreateWithoutChunkInput = {
-  path: string
   fileContent: string
   createdAt?: Date | string
+  path: string
   updatedAt?: Date | string
   repository: Prisma.repositoryCreateNestedOneWithoutFilesInput
 }
 
 export type filesUncheckedCreateWithoutChunkInput = {
   id?: number
-  path: string
   fileContent: string
   repositoryId: number
   createdAt?: Date | string
+  path: string
   updatedAt?: Date | string
 }
 
@@ -543,52 +543,52 @@ export type filesUpdateToOneWithWhereWithoutChunkInput = {
 }
 
 export type filesUpdateWithoutChunkInput = {
-  path?: Prisma.StringFieldUpdateOperationsInput | string
   fileContent?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  path?: Prisma.StringFieldUpdateOperationsInput | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   repository?: Prisma.repositoryUpdateOneRequiredWithoutFilesNestedInput
 }
 
 export type filesUncheckedUpdateWithoutChunkInput = {
   id?: Prisma.IntFieldUpdateOperationsInput | number
-  path?: Prisma.StringFieldUpdateOperationsInput | string
   fileContent?: Prisma.StringFieldUpdateOperationsInput | string
   repositoryId?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  path?: Prisma.StringFieldUpdateOperationsInput | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
 export type filesCreateManyRepositoryInput = {
   id?: number
-  path: string
   fileContent: string
   createdAt?: Date | string
+  path: string
   updatedAt?: Date | string
 }
 
 export type filesUpdateWithoutRepositoryInput = {
-  path?: Prisma.StringFieldUpdateOperationsInput | string
   fileContent?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  path?: Prisma.StringFieldUpdateOperationsInput | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   chunk?: Prisma.chunkUpdateManyWithoutFilesNestedInput
 }
 
 export type filesUncheckedUpdateWithoutRepositoryInput = {
   id?: Prisma.IntFieldUpdateOperationsInput | number
-  path?: Prisma.StringFieldUpdateOperationsInput | string
   fileContent?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  path?: Prisma.StringFieldUpdateOperationsInput | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   chunk?: Prisma.chunkUncheckedUpdateManyWithoutFilesNestedInput
 }
 
 export type filesUncheckedUpdateManyWithoutRepositoryInput = {
   id?: Prisma.IntFieldUpdateOperationsInput | number
-  path?: Prisma.StringFieldUpdateOperationsInput | string
   fileContent?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  path?: Prisma.StringFieldUpdateOperationsInput | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -625,49 +625,49 @@ export type FilesCountOutputTypeCountChunkArgs<ExtArgs extends runtime.Types.Ext
 
 export type filesSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
-  path?: boolean
   fileContent?: boolean
   repositoryId?: boolean
   createdAt?: boolean
+  path?: boolean
   updatedAt?: boolean
-  repository?: boolean | Prisma.repositoryDefaultArgs<ExtArgs>
   chunk?: boolean | Prisma.files$chunkArgs<ExtArgs>
+  repository?: boolean | Prisma.repositoryDefaultArgs<ExtArgs>
   _count?: boolean | Prisma.FilesCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["files"]>
 
 export type filesSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
-  path?: boolean
   fileContent?: boolean
   repositoryId?: boolean
   createdAt?: boolean
+  path?: boolean
   updatedAt?: boolean
   repository?: boolean | Prisma.repositoryDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["files"]>
 
 export type filesSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
-  path?: boolean
   fileContent?: boolean
   repositoryId?: boolean
   createdAt?: boolean
+  path?: boolean
   updatedAt?: boolean
   repository?: boolean | Prisma.repositoryDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["files"]>
 
 export type filesSelectScalar = {
   id?: boolean
-  path?: boolean
   fileContent?: boolean
   repositoryId?: boolean
   createdAt?: boolean
+  path?: boolean
   updatedAt?: boolean
 }
 
-export type filesOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "path" | "fileContent" | "repositoryId" | "createdAt" | "updatedAt", ExtArgs["result"]["files"]>
+export type filesOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "fileContent" | "repositoryId" | "createdAt" | "path" | "updatedAt", ExtArgs["result"]["files"]>
 export type filesInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
-  repository?: boolean | Prisma.repositoryDefaultArgs<ExtArgs>
   chunk?: boolean | Prisma.files$chunkArgs<ExtArgs>
+  repository?: boolean | Prisma.repositoryDefaultArgs<ExtArgs>
   _count?: boolean | Prisma.FilesCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type filesIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -680,15 +680,15 @@ export type filesIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.Extens
 export type $filesPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "files"
   objects: {
-    repository: Prisma.$repositoryPayload<ExtArgs>
     chunk: Prisma.$chunkPayload<ExtArgs>[]
+    repository: Prisma.$repositoryPayload<ExtArgs>
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: number
-    path: string
     fileContent: string
     repositoryId: number
     createdAt: Date
+    path: string
     updatedAt: Date
   }, ExtArgs["result"]["files"]>
   composites: {}
@@ -1084,8 +1084,8 @@ readonly fields: filesFieldRefs;
  */
 export interface Prisma__filesClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: "PrismaPromise"
-  repository<T extends Prisma.repositoryDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.repositoryDefaultArgs<ExtArgs>>): Prisma.Prisma__repositoryClient<runtime.Types.Result.GetResult<Prisma.$repositoryPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   chunk<T extends Prisma.files$chunkArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.files$chunkArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$chunkPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  repository<T extends Prisma.repositoryDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.repositoryDefaultArgs<ExtArgs>>): Prisma.Prisma__repositoryClient<runtime.Types.Result.GetResult<Prisma.$repositoryPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1116,10 +1116,10 @@ export interface Prisma__filesClient<T, Null = never, ExtArgs extends runtime.Ty
  */
 export interface filesFieldRefs {
   readonly id: Prisma.FieldRef<"files", 'Int'>
-  readonly path: Prisma.FieldRef<"files", 'String'>
   readonly fileContent: Prisma.FieldRef<"files", 'String'>
   readonly repositoryId: Prisma.FieldRef<"files", 'Int'>
   readonly createdAt: Prisma.FieldRef<"files", 'DateTime'>
+  readonly path: Prisma.FieldRef<"files", 'String'>
   readonly updatedAt: Prisma.FieldRef<"files", 'DateTime'>
 }
     

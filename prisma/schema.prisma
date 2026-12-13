@@ -1,60 +1,59 @@
- generator client {
-    provider = "prisma-client"
-    output = "../generated/prisma" 
-    previewFeatures = ["postgresqlExtensions"]
-  }
-  datasource db {
-    provider = "postgresql"
-    extensions = [vector]
-  }
-//   model User{
-//     id String @id @default(uuid())
-//     email String @unique
-//     password String
-//     createdAt DateTime @default(now())
-//     updatedAt DateTime @updatedAt
-//   }
-model repository{
-    id Int @id @default(autoincrement()) 
-    name String
-    url String @unique
-    owner String
-    path String
-    files files[]
-   createdAt DateTime @default(now())
-   updatedAt DateTime @updatedAt
+generator client {
+  provider        = "prisma-client"
+  output          = "../generated/prisma"
+  previewFeatures = ["postgresqlExtensions"]
 }
-model files{
-  id Int @id @default(autoincrement()) 
-  path String
-  fileContent String
-  repository repository @relation(fields: [repositoryId],references: [id])
+
+datasource db {
+  provider   = "postgresql"
+  extensions = [vector]
+}
+
+model repository {
+  id        Int      @id @default(autoincrement())
+  name      String
+  url       String   @unique
+  owner     String
+  path      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  files     files[]
+}
+
+model files {
+  id           Int        @id @default(autoincrement())
+  fileContent  String
   repositoryId Int
-  chunk chunk[]
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  createdAt    DateTime   @default(now())
+  path         String
+  updatedAt    DateTime   @updatedAt
+  chunk        chunk[]
+  repository   repository @relation(fields: [repositoryId], references: [id])
 }
-model chunk{
-  chunkId Int @id @default(autoincrement()) 
-  content String
-  position Int
-  files files @relation(fields: [filesId],references:[id])
-  filesId Int
+
+model chunk {
+  chunkId   Int        @id @default(autoincrement())
+  position  Int
+  filesId   Int
+  content   String
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+  files     files      @relation(fields: [filesId], references: [id])
   embedding embedding?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
 }
-model embedding{
-  embeddingId Int @id @default(autoincrement()) 
-  data Unsupported("vector(768)")
-  chunk chunk @relation(fields: [chunkId],references:[chunkId])
-  chunkId Int @unique
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+
+model embedding {
+  embeddingId Int                   @id @default(autoincrement())
+  data        Unsupported("vector")
+  chunkId     Int                   @unique
+  createdAt   DateTime              @default(now())
+  updatedAt   DateTime              @updatedAt
+  chunk       chunk                 @relation(fields: [chunkId], references: [chunkId])
 }
-model UserQuery{
-  id String @id @default(uuid())
-  query String
+
+model UserQuery {
+  id        String   @id @default(uuid())
+  query     String
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }

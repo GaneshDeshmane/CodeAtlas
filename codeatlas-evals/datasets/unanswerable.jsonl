@@ -1,0 +1,10 @@
+{"id": "U01", "question": "Which function sends the password reset email?"}
+{"id": "U02", "question": "How is Redis caching configured?"}
+{"id": "U03", "question": "What does the encryptTask function do?"}
+{"id": "U04", "question": "Where is the rate limiter implemented?"}
+{"id": "U05", "question": "Which Prisma model defines a Task?"}
+{"id": "U06", "question": "How does the OAuth Google login work?"}
+{"id": "U07", "question": "What does updateTitle() return?"}
+{"id": "U08", "question": "Where is the WebSocket server started?"}
+{"id": "U09", "question": "Which cron job archives old tasks?"}
+{"id": "U10", "question": "How are file attachments uploaded?"}

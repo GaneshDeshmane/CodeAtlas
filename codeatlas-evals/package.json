@@ -1,0 +1,13 @@
+{
+  "name": "codeatlas-evals",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "bun test ./test",
+    "eval": "bun run src/run.ts"
+  },
+  "dependencies": {
+    "groq": "^7.0.0",
+    "groq-sdk": "^1.6.0"
+  }
+}

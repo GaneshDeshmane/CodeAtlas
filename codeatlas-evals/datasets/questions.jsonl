@@ -1,0 +1,20 @@
+{"id": "Q01", "question": "Which function checks the Authorization header?", "files": ["src/auth.js"], "keywords": [["authenticate"]]}
+{"id": "Q02", "question": "Where are tasks stored?", "files": ["src/db.js"], "keywords": [["map", "in-memory", "in memory"]]}
+{"id": "Q03", "question": "What is the maximum task title length?", "files": ["src/validate.js"], "keywords": [["100"]]}
+{"id": "Q04", "question": "What status is returned for a request with no valid token?", "files": ["src/api.js"], "keywords": [["401"]]}
+{"id": "Q05", "question": "Which function creates a new task and validates it?", "files": ["src/service.js"], "keywords": [["createTask"]]}
+{"id": "Q06", "question": "What does POST /tasks return on success?", "files": ["src/api.js"], "keywords": [["201"]]}
+{"id": "Q07", "question": "What is the default page size when listing tasks?", "files": ["src/service.js"], "keywords": [["10"]]}
+{"id": "Q08", "question": "How are task IDs generated?", "files": ["src/db.js"], "keywords": [["nextId", "increment", "counter"]]}
+{"id": "Q09", "question": "Which function removes a task from storage?", "files": ["src/db.js"], "keywords": [["removeTask"]]}
+{"id": "Q10", "question": "What does deleteTask check before deleting?", "files": ["src/service.js"], "keywords": [["owner"]]}
+{"id": "Q11", "question": "Explain what happens on a GET /tasks request, in order.", "files": ["src/api.js", "src/service.js", "src/db.js", "src/paginate.js"], "keywords": [["authenticate"], ["getTasks"], ["listByOwner"], ["paginate"]]}
+{"id": "Q12", "question": "Which modules does service.js depend on?", "files": ["src/service.js"], "keywords": [["db"], ["validate"], ["paginate"]]}
+{"id": "Q13", "question": "Which function computes the slice of items for a page?", "files": ["src/paginate.js"], "keywords": [["paginate"]]}
+{"id": "Q14", "question": "wich fucntion valdates the titel?", "files": ["src/validate.js"], "keywords": [["validateTitle"]]}
+{"id": "Q15", "question": "What does completeTask return when the task does not exist?", "files": ["src/service.js"], "keywords": [["null"]]}
+{"id": "Q16", "question": "Which users have hardcoded sessions?", "files": ["src/auth.js"], "keywords": [["alice"], ["bob"]]}
+{"id": "Q17", "question": "What status does DELETE return on success?", "files": ["src/api.js"], "keywords": [["204"]]}
+{"id": "Q18", "question": "How does a task's done flag become true?", "files": ["src/service.js"], "keywords": [["completeTask"]]}
+{"id": "Q19", "question": "What happens if the title is invalid?", "files": ["src/service.js"], "keywords": [["throw", "error"]]}
+{"id": "Q20", "question": "Which command runs this project's tests?", "files": ["package.json"], "keywords": [["bun test"]]}

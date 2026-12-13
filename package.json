@@ -26,6 +26,7 @@
     "dotenv": "^17.4.2",
     "express": "^5.2.1",
     "express-session": "^1.19.0",
+    "groq-sdk": "^1.6.0",
     "octokit": "^5.0.5",
     "passport": "^0.7.0",
     "passport-openidconnect": "^0.1.2",
