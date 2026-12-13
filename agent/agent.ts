@@ -15,9 +15,9 @@ import { message } from "./systemPrompt";
 import { tools } from "./toolPrompt";
 import { prisma } from "../db/db";
 import { rateLimit } from "../middleware/rate-limit.middleware";
-import { Groq } from "groq-sdk";
+// import { Groq } from "groq-sdk";
+import OpenAI from 'openai';
 
-const groq = new Groq();
 
 export async function run(
   query: string,
@@ -62,18 +62,26 @@ export async function run(
 
       console.log("Count:", count);
       console.log("MESSAGES:", JSON.stringify(messages, null, 2));
+  
 
-      const repo = await groq.chat.completions.create({
-  model: process.env.GROQ_AGENT_MODEL || "openai/gpt-oss-120b",
-  messages,
-  tools,
-  tool_choice: "auto",
-  temperature: 1,
-  max_completion_tokens: 2048,
-  reasoning_effort: "medium",
-  stream: false,
-});
-
+      const nvidia = new OpenAI({
+        apiKey: process.env.NVIDIA_API_KEY,
+        baseURL: 'https://integrate.api.nvidia.com/v1',
+      });
+      
+     
+        const repo = await nvidia.chat.completions.create({
+          model: 'meta/llama-3.3-70b-instruct',
+          messages: [{ role: 'user', content: query }],
+          temperature: 0.2,
+          max_tokens: 256,
+          stream: true,
+        });
+      
+        for await (const chunk of repo) {
+          process.stdout.write(chunk.choices[0]?.delta?.content || '');
+        }
+      
       const assistantMessage = repo.choices[0]?.message;
 
       if (!assistantMessage) {

@@ -1,33 +1,39 @@
-import type { respo } from './types'
 import { PrismaPg } from "@prisma/adapter-pg";
-import { Prisma, PrismaClient } from "../generated/prisma/client"
-
+import { PrismaClient } from "../generated/prisma/client"
+import OpenAI from "openai";
 const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL });
 const prisma = new PrismaClient({ adapter });
-const OLLAMA_API = process.env.OLLAMA_API
+// const OLLAMA_API = process.env.OLLAMA_API
+const NVIDIA_API_KEY = process.env.NVIDIA_API_KEY
+const EMBEDDING_MODEL = 'nvidia/nemotron-3-embed-1b' // 2048 dimensions
 
-async function generateEmbedding(query: string): Promise<number[]> {
-    if (!OLLAMA_API) {
-        throw new Error('OLLAMA_API environment variable not set')
+async function generateEmbedding(text: string, inputType: 'query' | 'passage'): Promise<number[]> {
+    if (!NVIDIA_API_KEY) {
+        throw new Error('NVIDIA_API_KEY environment variable not set')
     }
-    const result = await fetch(`${OLLAMA_API}/api/embeddings`, {
-        method: 'POST',
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-            model: "nomic-embed-text",
-            prompt: query
-        })
+    const nvidia = new OpenAI({
+        apiKey: NVIDIA_API_KEY,
+        baseURL: 'https://integrate.api.nvidia.com/v1',
+        maxRetries: 5,
     })
-    if (!result.ok) {
-        throw new Error(`Ollama error: ${result.status}`)
+    const params = {
+        model: EMBEDDING_MODEL,
+        input: text,
+        encoding_format: 'float' as const,
+        input_type: inputType,
+        truncate: 'END',
     }
-    const data = await result.json() as respo
-    return data.embedding
+    const repo = await nvidia.embeddings.create(params)
+    const embedding = repo.data[0]?.embedding
+    if (!embedding) {
+        throw new Error('NVIDIA returned no embedding')
+    }
+    return embedding
 }
 
 
 export async function storeEmbedding(chunkId: number, content: string) {
-    const embedding = await generateEmbedding(content)
+    const embedding = await generateEmbedding(content, 'passage')
     const embeddingVector = `[${embedding.join(",")}]`
     await prisma.$executeRaw`
         INSERT INTO "embedding" ("chunkId", "data","createdAt","updatedAt")
@@ -36,7 +42,7 @@ export async function storeEmbedding(chunkId: number, content: string) {
 }
 
 export async function Retrieve(text: string, repositoryId: number) {
-  const embedding = await generateEmbedding(text)
+  const embedding = await generateEmbedding(text, 'query')
   const embeddingVector = `[${embedding.join(",")}]`
 
   const resultQuery = await prisma.$queryRaw`
@@ -52,7 +58,7 @@ export async function Retrieve(text: string, repositoryId: number) {
     JOIN "files" f
       ON f."id" = c."filesId"
     WHERE f."repositoryId" = ${repositoryId}
-      AND f."path" !~ '(^|/)(package-lock\.json|yarn\.lock|pnpm-lock\.yaml|bun\.lockb)$'
+      AND f."path" !~ '(^|/)(package-lock\\.json|yarn\\.lock|pnpm-lock\\.yaml|bun\\.lockb)$'
     ORDER BY e."data" <=> ${embeddingVector}::vector
     LIMIT 5
 `;

@@ -1,13 +1,13 @@
 import dotenv from 'dotenv'
 dotenv.config()
 const GITHUB_TOKEN = process.env.GITHUB_TOKEN
-import type{githubTreestrre , githubTreestr ,data ,GitHubFileResponse} from "./types"
+import type{githubTreestrre ,data ,GitHubFileResponse} from "./types"
 import { Supportdata } from './types'
 import{z} from "zod"
 
 export function githubParser(repository:string) {
     const link = new URL(repository)
-    if(link.host!=="github.com"){
+    if(link.hostname!=="github.com"){
         throw new Error("Github url is invalid")
     }
     const part1=link.pathname.split('/').filter(Boolean)
@@ -18,7 +18,7 @@ export function githubParser(repository:string) {
       }
     return {
         owner,
-        repo: repo.replace(".git", ""),
+        repo: repo.replace(/\.git$/, ""),
       };
 }
 export  async function githubMetadata(owner:string,repo:string) {
@@ -27,16 +27,14 @@ export  async function githubMetadata(owner:string,repo:string) {
     }
     const respo = await fetch(`https://api.github.com/repos/${owner}/${repo}`,{
         headers: new Headers({
-            'Authorization':`Bearer ${GITHUB_TOKEN!}`
+            'Authorization':`Bearer ${GITHUB_TOKEN}`,
+             Accept: "application/vnd.github+json",
         })
     })
     if (!respo.ok) {
-        throw new Error('error respo')
+        throw new Error(`error respo ${respo.status} ${respo.statusText}`)
     }
     const data = await respo.json() as data
-    console.log(data.name)
-    console.log(data.default_branch)
-    console.log(data)
     return({
         name:   data.name,
         fullName: data.full_name,
@@ -46,23 +44,25 @@ export  async function githubMetadata(owner:string,repo:string) {
     })
 }
 export async function githubTree(owner:string , repo : string , branch : string) {
-    const response = await fetch(`https://api.github.com/repos/${owner}/${repo}/git/trees/${branch}?recursive=1`,{
+    const response = await fetch(`https://api.github.com/repos/${owner}/${repo}/git/trees/${encodeURIComponent(branch)}?recursive=1`,{
         headers:new Headers({
-            'Authorization':`Bearer ${GITHUB_TOKEN!}`
+            'Authorization':`Bearer ${GITHUB_TOKEN!}`,
+             Accept: "application/vnd.github+json",
         })
+
     })
     if (!response.ok) {
-        throw new Error('error respo')
+        throw new Error(`error respo ${response.status} ${response.statusText}`)
     }
-   
-        
-    const data = await response.json() as githubTreestrre
-    //const files =data.tree.filter(
-      //  (item)=>item.type==="blob"
-    //)
+
+    const data = await response.json() as githubTreestrre & { truncated?: boolean }
+    if (data.truncated) {
+        console.warn('Repository is too large, GitHub returned only part of the file tree')
+    }
+
     const files = data.tree.filter((item) => {
         const extension = item.path.split(".").pop();
-    
+
         return (
             item.type === "blob" &&
             item.mode !== "120000" &&
@@ -71,21 +71,18 @@ export async function githubTree(owner:string , repo : string , branch : string)
         );
     });
 
-//     const excludeFile=data.tree.filter(
-//         (item)=>(
-//         item.mode==="12000"
-//         )
-//   )
-    return files   
+    return files
 }
 export async function fileContent(owner :string,repo:string,branch:string,path:string){
-    const respo = await fetch(`https://api.github.com/repos/${owner}/${repo}/contents/${path}?ref=${branch}`,{
+    const safePath = path.split('/').map(encodeURIComponent).join('/')
+    const respo = await fetch(`https://api.github.com/repos/${owner}/${repo}/contents/${safePath}?ref=${encodeURIComponent(branch)}`,{
         headers:new Headers({
-            'Authorization':`Bearer ${GITHUB_TOKEN!}`
+            'Authorization':`Bearer ${GITHUB_TOKEN!}`,
+             Accept: "application/vnd.github+json",
         })
     })
     if (!respo.ok) {
-        throw new Error(`error respo${respo.status}${respo.statusText}${await respo.text()}`)
+        throw new Error(`error respo ${respo.status} ${respo.statusText} ${await respo.text()}`)
     }
     const data = await respo.json() as GitHubFileResponse
     const respoType=z.object({
@@ -98,17 +95,21 @@ export async function fileContent(owner :string,repo:string,branch:string,path:s
     })
     const respoP=respoType.safeParse(data)
     if (!respoP.success) {
-        throw new Error('parsing errorgggggggggggggggggg')
+        throw new Error(`parsing error for ${path}`)
     }
-   
-    const htmldata = respoP.data.content
-    
-    const decoded=Uint8Array.fromBase64(htmldata)
-    const html=new TextDecoder().decode(decoded)
+
+    // files over 1 MB come back with encoding "none" and empty content
+    if (respoP.data.encoding !== 'base64') {
+        console.warn(`Skipping large file: ${path}`)
+    }
+
+    const html = respoP.data.encoding === 'base64'
+        ? Buffer.from(respoP.data.content, 'base64').toString('utf-8')
+        : ''
     return{
         path:  respoP.data.path,
         content: html,
         size: respoP.data.size
     }
-   
+
 }

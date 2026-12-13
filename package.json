@@ -28,6 +28,7 @@
     "express-session": "^1.19.0",
     "groq-sdk": "^1.6.0",
     "octokit": "^5.0.5",
+    "openai": "^7.74.0",
     "passport": "^0.7.0",
     "passport-openidconnect": "^0.1.2",
     "pgvector": "^0.3.0",
