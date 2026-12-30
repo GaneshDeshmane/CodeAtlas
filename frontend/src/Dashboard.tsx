@@ -98,15 +98,28 @@ export default function Dashboard({
     const q = question.trim();
     if (!repo || !q || asking) return;
 
-    setMessages((m) => [...m, { role: "user", id: uid(), text: q }]);
+    const id = uid();
+    setMessages((m) => [
+      ...m,
+      { role: "user", id: uid(), text: q },
+      { role: "assistant", id, answer: "", sources: [] },
+    ]);
     setQuestion("");
     setAsking(true);
+
+    const update = (change: (msg: { answer: string; sources: Source[] }) => Partial<{ answer: string; sources: Source[] }>) =>
+      setMessages((m) => m.map((msg) => (msg.id === id && msg.role === "assistant" ? { ...msg, ...change(msg) } : msg)));
+
     try {
-      const res = await askAgent(repo, q);
-      setMessages((m) => [...m, { role: "assistant", id: uid(), answer: res.answer, sources: res.sources }]);
+      await askAgent(
+        repo,
+        q,
+        (sources) => update(() => ({ sources })),
+        (text) => update((msg) => ({ answer: msg.answer + text })),
+      );
     } catch (err) {
       setMessages((m) => [
-        ...m,
+        ...m.filter((msg) => !(msg.id === id && msg.role === "assistant" && !msg.answer)),
         {
           role: "assistant-error",
           id: uid(),
@@ -238,7 +251,7 @@ export default function Dashboard({
                   }
                   return (
                     <div key={m.id} className="msg msg-assistant">
-                      <div className="msg-answer">{m.answer}</div>
+                      <div className="msg-answer">{m.answer || "Thinking…"}</div>
                       {m.sources.length > 0 && (
                         <details className="msg-sources">
                           <summary>

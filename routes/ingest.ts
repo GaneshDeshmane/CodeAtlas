@@ -6,6 +6,9 @@ import { rateLimit } from '../middleware/rate-limit.middleware'
 const ingestRouter = Router()
 ingestRouter.use(express.json())
 
+// in-memory, so it resets when the server restarts
+const jobs = new Map<string, 'processing' | 'ingested' | 'failed'>()
+
 ingestRouter.post(
   '/',
   (req, res, next) => {
@@ -32,18 +35,34 @@ ingestRouter.post(
       return res.status(400).json({ msg: 'Enter a valid https://github.com/owner/repo URL' })
     }
 
-    // big repos can take a few minutes
-    req.setTimeout(0)
-    res.setTimeout(0)
+    if (jobs.get(repositoryUrl) !== 'processing') {
+      jobs.set(repositoryUrl, 'processing')
 
-    try {
-      await storeRepo(repositoryUrl)
-      return res.json({ msg: 'ingested', repository: repositoryUrl })
-    } catch (error) {
-      console.error(error)
-      return res.status(500).json({ msg: 'ingestion failed' })
+      // no await: runs in the background
+      storeRepo(repositoryUrl)
+        .then(() => jobs.set(repositoryUrl, 'ingested'))
+        .catch((error) => {
+          console.error(error)
+          jobs.set(repositoryUrl, 'failed')
+        })
     }
+
+    return res.status(202).json({ msg: 'processing', repository: repositoryUrl })
   }
 )
+
+ingestRouter.get('/status', (req, res) => {
+  if (!req.isAuthenticated()) {
+    return res.status(401).json({ msg: 'not logged in' })
+  }
+
+  const repositoryUrl = normalizeRepoUrl(String(req.query.repository ?? ''))
+
+  if (!repositoryUrl) {
+    return res.status(400).json({ msg: 'Enter a valid https://github.com/owner/repo URL' })
+  }
+
+  return res.json({ status: jobs.get(repositoryUrl) ?? 'unknown' })
+})
 
 export default ingestRouter

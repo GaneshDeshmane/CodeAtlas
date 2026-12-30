@@ -59,23 +59,65 @@ export async function ingestRepository(repository: string): Promise<{ msg: strin
   if (!res.ok) {
     throw new ApiError((data && data.msg) || `Ingestion failed (${res.status})`, res.status);
   }
-  return data;
+
+  while (true) {
+    await new Promise((resolve) => setTimeout(resolve, 5000));
+
+    const statusRes = await fetch(`/ingestion/status?repository=${encodeURIComponent(data.repository)}`, {
+      credentials: "include",
+    });
+    const job = await parseJsonSafe(statusRes);
+    if (!statusRes.ok) {
+      throw new ApiError((job && job.msg) || `Status check failed (${statusRes.status})`, statusRes.status);
+    }
+    if (job?.status === "ingested") return data;
+    if (job?.status !== "processing") throw new ApiError("Ingestion failed, please try again", 500);
+  }
 }
 
-export async function askAgent(repository: string, question: string): Promise<AgentResponse> {
+export async function askAgent(
+  repository: string,
+  question: string,
+  onSources: (sources: Source[]) => void,
+  onToken: (text: string) => void,
+): Promise<void> {
   const res = await fetch("/agent", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     credentials: "include",
     body: JSON.stringify({ repository, question }),
   });
-  const data = await parseJsonSafe(res);
-  if (!res.ok) {
+  if (!res.ok || !res.body) {
+    const data = await parseJsonSafe(res);
     throw new ApiError((data && data.msg) || `Agent request failed (${res.status})`, res.status);
   }
-  return data as AgentResponse;
+
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+
+    buffer += decoder.decode(value, { stream: true });
+    const events = buffer.split("\n\n");
+    buffer = events.pop() ?? "";
+
+    for (const raw of events) {
+      if (!raw.startsWith("data: ")) continue;
+      const event = JSON.parse(raw.slice(6));
+
+      if (event.type === "sources") onSources(event.sources);
+      if (event.type === "token") onToken(event.text);
+      if (event.type === "error") throw new ApiError(event.msg, 500);
+      if (event.type === "done") return;
+    }
+  }
+  throw new ApiError("The answer was cut off, please try again", 500);
 }
-const AGENT_URL = "http://localhost:3001/agents/run"
+
+ const AGENT_URL = "/agents/run"
 
 export type AgentResult = {
   success: boolean;

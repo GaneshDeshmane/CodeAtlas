@@ -5,7 +5,7 @@ import homepage from "./src/index.html";
 const BACKEND_ORIGIN = process.env.BACKEND_ORIGIN ?? "http://localhost:3001";
 const PORT = Number(process.env.PORT ?? 5173);
 
-const PROXY_PREFIXES = ["/agent", "/ingestion", "/login", "/logout", "/oauth2/redirect", "/me"];
+const PROXY_PREFIXES = ["/agent", "/agents", "/ingestion", "/login", "/logout", "/oauth2/redirect", "/me"];
 
 function shouldProxy(pathname: string): boolean {
   return PROXY_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`));
@@ -18,7 +18,8 @@ async function proxyToBackend(req: Request): Promise<Response> {
   const headers = new Headers(req.headers);
   headers.delete("host");
   headers.delete("content-length");
-
+  headers.delete("accept-encoding");
+  
   const init: RequestInit = {
     method: req.method,
     headers,
@@ -64,6 +65,7 @@ async function proxyToBackend(req: Request): Promise<Response> {
 
 const server = Bun.serve({
   port: PORT,
+  idleTimeout: 255,
   routes: {
     "/": homepage,
   },
