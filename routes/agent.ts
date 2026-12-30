@@ -3,8 +3,9 @@ import { Retrieve } from '../services/retrieval'
 import { prisma } from '../db/db'
 import { rateLimit } from "../middleware/rate-limit.middleware";
 
-const OLLAMA_API = process.env.OLLAMA_API ?? 'http://localhost:11434'
-const ANSWER_MODEL = process.env.ANSWER_MODEL ?? 'qwen2.5:3b'
+const NVIDIA_API = process.env.NVIDIA_API ?? 'https://integrate.api.nvidia.com/v1'
+const NVIDIA_API_KEY = process.env.NVIDIA_API_KEY
+const ANSWER_MODEL = process.env.ANSWER_MODEL ?? 'nvidia/nemotron-3.5-super-vl-120b-a12b'
 
 const agentRouter = Router()
 agentRouter.use(express.json())
@@ -62,24 +63,31 @@ Context:
 ${context}
 Question: ${question}`
 
-        const ollamaResponse = await fetch(`${OLLAMA_API}/api/generate`, {
+        const nvidiaResponse = await fetch(`${NVIDIA_API}/chat/completions`, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${NVIDIA_API_KEY}`
+            },
             body: JSON.stringify({
                 model: ANSWER_MODEL,
-                prompt,
+                messages: [{ role: 'user', content: prompt }],
                 stream: false,
-                options: { num_ctx: 8192 }
+                temperature: 0.2,
+                max_tokens: 2048,
+                chat_template_kwargs: { enable_thinking: false }
             })
         })
 
-        if (!ollamaResponse.ok) {
-            throw new Error(`Ollama error: ${ollamaResponse.status}`)
+        if (!nvidiaResponse.ok) {
+            throw new Error(`NVIDIA error: ${nvidiaResponse.status} ${await nvidiaResponse.text()}`)
         }
-        const data = await ollamaResponse.json() as { response: string }
+        const data = await nvidiaResponse.json() as {
+            choices: { message: { content: string } }[]
+        }
 
         return res.json({
-            answer: data.response,
+            answer: data.choices[0]?.message.content ?? '',
             sources: chunks.map(c => ({
                 chunkId: c.chunkId,
                 path: c.path,
