@@ -3,6 +3,7 @@ import "./DashboardNEW.css";
 import "./Dashboard.css";
 import { ingestRepository, askAgent, type Source } from "./api";
 import { runAgentTask, type AgentResult } from "./api"
+import ScanPanel from "./ScanPanel";
 type IngestState =
   | { kind: "idle" }
   | { kind: "pending" }
@@ -20,7 +21,7 @@ type AgentState =
   | { kind: "done"; result: AgentResult }
   | { kind: "err"; message: string };
 
-type Mode = "ask" | "agent";
+type Mode = "ask" | "agent" | "scan";
 
 function uid() {
   return Math.random().toString(36).slice(2);
@@ -223,6 +224,15 @@ export default function Dashboard({
             >
               Agent
             </button>
+            <button
+  type="button"
+  role="tab"
+  aria-selected={mode === "scan"}
+  className={`dash-tab${mode === "scan" ? " active" : ""}`}
+  onClick={() => setMode("scan")}
+>
+  Scan
+</button>
           </div>
 
           {mode === "ask" ? (
@@ -287,7 +297,7 @@ export default function Dashboard({
                 </button>
               </form>
             </>
-          ) : (
+         ) : mode === "agent" ? (
             <div className="agent-panel">
               <form className="agent-form" onSubmit={handleRunTask}>
                 <label className="dash-field-label" htmlFor="task-input">
@@ -355,7 +365,11 @@ export default function Dashboard({
                 </p>
               )}
             </div>
-          )}
+          ) : null}
+
+          <div style={{ display: mode === "scan" ? "contents" : "none" }}>
+            <ScanPanel repository={repository} />
+          </div>
         </main>
       </div>
     </div>

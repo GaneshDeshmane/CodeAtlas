@@ -147,3 +147,28 @@ export async function runAgentTask(repository: string, task: string): Promise<Ag
   }
   return data ?? { success: false, message: "Empty response from agent" };
 }
+export type Finding = {
+  id: string;
+  type: "code" | "dependency";
+  severity: "critical" | "high" | "medium" | "low";
+  title: string;
+  file: string;
+  line?: number;
+  detail: string;
+};
+
+export type ScanResult = { findings: Finding[]; warnings: string[] };
+
+export async function scanRepository(repository: string): Promise<ScanResult> {
+  const res = await fetch("/scan", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    credentials: "include",
+    body: JSON.stringify({ repository }),
+  });
+  const data = await parseJsonSafe(res);
+  if (!res.ok) {
+    throw new ApiError((data && data.msg) || `Scan failed (${res.status})`, res.status);
+  }
+  return data as ScanResult;
+}
