@@ -1,9 +1,30 @@
-import dotenv from 'dotenv'
-dotenv.config()
-const GITHUB_TOKEN = process.env.GITHUB_TOKEN
-import type{githubTreestrre , githubTreestr ,data ,GitHubFileResponse} from "./types"
+import 'dotenv/config'
+import { execFile } from "node:child_process"
+import { promisify } from "node:util"
+import fs from "node:fs/promises"
+import os from "node:os"
+import path from "node:path"
+import { z } from "zod"
+import type{ githubTreestrre ,data } from "./types"
 import { Supportdata } from './types'
-import{z} from "zod"
+
+const GITHUB_TOKEN = process.env.GITHUB_TOKEN
+const run = promisify(execFile)
+
+async function githubFetch(url:string){
+    if (!GITHUB_TOKEN) {
+        throw new Error('token not found')
+    }
+    const respo = await fetch(`https://api.github.com/repos/${url}`,{
+        headers:new Headers({
+            'Authorization':`Bearer ${GITHUB_TOKEN}`
+        })
+    })
+    if (!respo.ok) {
+        throw new Error(`GitHub error ${respo.status} ${respo.statusText} ${await respo.text()}`)
+    }
+    return respo
+}
 
 export function githubParser(repository:string) {
     const link = new URL(repository)
@@ -15,28 +36,16 @@ export function githubParser(repository:string) {
     const repo = part1[1]
     if (!owner || !repo) {
         throw new Error("Invalid GitHub repository URL");
-      }
+    }
     return {
         owner,
-        repo: repo.replace(".git", ""),
-      };
+        repo: repo.replace(/\.git$/, ""),
+    };
 }
+
 export  async function githubMetadata(owner:string,repo:string) {
-    if (!GITHUB_TOKEN) {
-        throw new Error('token not found')
-    }
-    const respo = await fetch(`https://api.github.com/repos/${owner}/${repo}`,{
-        headers: new Headers({
-            'Authorization':`Bearer ${GITHUB_TOKEN!}`
-        })
-    })
-    if (!respo.ok) {
-        throw new Error('error respo')
-    }
+    const respo = await githubFetch(`${owner}/${repo}`)
     const data = await respo.json() as data
-    console.log(data.name)
-    console.log(data.default_branch)
-    console.log(data)
     return({
         name:   data.name,
         fullName: data.full_name,
@@ -45,24 +54,18 @@ export  async function githubMetadata(owner:string,repo:string) {
         language: data.language
     })
 }
+
 export async function githubTree(owner:string , repo : string , branch : string) {
-    const response = await fetch(`https://api.github.com/repos/${owner}/${repo}/git/trees/${branch}?recursive=1`,{
-        headers:new Headers({
-            'Authorization':`Bearer ${GITHUB_TOKEN!}`
-        })
-    })
-    if (!response.ok) {
-        throw new Error('error respo')
+    const response = await githubFetch(`${owner}/${repo}/git/trees/${encodeURIComponent(branch)}?recursive=1`)
+    const data = await response.json() as githubTreestrre & { truncated?: boolean }
+
+    if (data.truncated) {
+        console.warn('repository is very large, GitHub returned only part of the tree')
     }
-   
-        
-    const data = await response.json() as githubTreestrre
-    //const files =data.tree.filter(
-      //  (item)=>item.type==="blob"
-    //)
-    const files = data.tree.filter((item) => {
-        const extension = item.path.split(".").pop();
-    
+
+    return data.tree.filter((item) => {
+        const extension = item.path.split(".").pop()?.toLowerCase();
+
         return (
             item.type === "blob" &&
             item.mode !== "120000" &&
@@ -70,45 +73,45 @@ export async function githubTree(owner:string , repo : string , branch : string)
             Supportdata.includes(extension)
         );
     });
-
-//     const excludeFile=data.tree.filter(
-//         (item)=>(
-//         item.mode==="12000"
-//         )
-//   )
-    return files   
 }
-export async function fileContent(owner :string,repo:string,branch:string,path:string){
-    const respo = await fetch(`https://api.github.com/repos/${owner}/${repo}/contents/${path}?ref=${branch}`,{
-        headers:new Headers({
-            'Authorization':`Bearer ${GITHUB_TOKEN!}`
-        })
-    })
-    if (!respo.ok) {
-        throw new Error(`error respo${respo.status}${respo.statusText}${await respo.text()}`)
+
+// downloads the whole repository in one request and unpacks it into a temp folder
+export async function githubArchive(owner:string,repo:string,branch:string){
+    const respo = await githubFetch(`${owner}/${repo}/tarball/${encodeURIComponent(branch)}`)
+    const folder = await fs.mkdtemp(path.join(os.tmpdir(), "codeatlas-ingest-"))
+
+    try {
+        await fs.writeFile(path.join(folder, "repo.tar.gz"), new Uint8Array(await respo.arrayBuffer()))
+        await fs.mkdir(path.join(folder, "repo"))
+        // relative paths with cwd, so it also works with tar on Windows
+        await run("tar", ["-xzf", "repo.tar.gz", "-C", "repo", "--strip-components=1"], { cwd: folder })
+    } catch (error) {
+        await fs.rm(folder, { recursive: true, force: true })
+        throw error
     }
-    const data = await respo.json() as GitHubFileResponse
+
+    return {
+        root: path.join(folder, "repo"),
+        cleanup: () => fs.rm(folder, { recursive: true, force: true }),
+    }
+}
+
+export async function fileContent(owner :string,repo:string,branch:string,filePath:string){
+    const encodedPath = filePath.split("/").map(encodeURIComponent).join("/")
+    const respo = await githubFetch(`${owner}/${repo}/contents/${encodedPath}?ref=${encodeURIComponent(branch)}`)
     const respoType=z.object({
-        name: z.string(),
         path: z.string(),
-        sha: z.string(),
         size: z.number(),
         content: z.string(),
-        encoding: z.string(),
     })
-    const respoP=respoType.safeParse(data)
+    const respoP=respoType.safeParse(await respo.json())
     if (!respoP.success) {
-        throw new Error('parsing errorgggggggggggggggggg')
+        throw new Error(`unexpected GitHub response for ${filePath}`)
     }
-   
-    const htmldata = respoP.data.content
-    
-    const decoded=Uint8Array.fromBase64(htmldata)
-    const html=new TextDecoder().decode(decoded)
+
     return{
         path:  respoP.data.path,
-        content: html,
+        content: Buffer.from(respoP.data.content, "base64").toString("utf-8"),
         size: respoP.data.size
     }
-   
 }

@@ -12,7 +12,7 @@
     "prisma": "7.10.0"
   },
   "peerDependencies": {
-    "typescript": "^6"
+    "typescript": "5"
   },
   "dependencies": {
     "@langchain/core": "^1.2.9",
@@ -23,15 +23,25 @@
     "@types/express": "^5.0.6",
     "ai": "^7.0.79",
     "cors": "^2.8.6",
-    "dotenv": "^17.4.2",
+    "dotenv": "^18.0.10",
     "express": "^5.2.1",
     "express-session": "^1.19.0",
-    "octokit": "^5.0.5",
+    "octokit": "^5.0.7",
+    "openai": "^7.75.0",
     "passport": "^0.7.0",
     "passport-openidconnect": "^0.1.2",
     "pgvector": "^0.3.0",
     "redis": "^6.4.0",
-    "simple-git": "^4.0.2",
+    "simple-git": "^4.3.0",
+    "tree-sitter": "0.21.1",
+    "tree-sitter-go": "0.23.4",
+    "tree-sitter-java": "0.23.5",
+    "tree-sitter-javascript": "0.23.1",
+    "tree-sitter-python": "0.23.4",
+    "tree-sitter-rust": "0.23.1",
+    "tree-sitter-typescript": "0.23.2",
+    "tree-sitter-wasms": "^0.1.13",
+    "web-tree-sitter": "0.25.10",
     "zod": "^4.5.4"
   },
   "scripts": {
