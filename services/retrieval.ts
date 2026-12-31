@@ -34,10 +34,16 @@ export async function generateEmbedding(query: string): Promise<number[]> {
 
 export async function embedDocuments(texts: string[]): Promise<number[][]> {
   const embeddings: number[][] = []
+  const start = Date.now()
 
   for (let i = 0; i < texts.length; i += EMBED_BATCH) {
     const batch = texts.slice(i, i + EMBED_BATCH)
     embeddings.push(...await embed(batch.map(text => `search_document: ${text}`)))
+
+    const done = embeddings.length
+    const rate = done / ((Date.now() - start) / 1000)
+    const eta = Math.round((texts.length - done) / rate / 60)
+    console.log(`Embedded ${done}/${texts.length} (${rate.toFixed(1)}/s, ~${eta} min left)`)
   }
 
   return embeddings
