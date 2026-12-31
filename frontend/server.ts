@@ -5,7 +5,7 @@ import homepage from "./src/index.html";
 const BACKEND_ORIGIN = process.env.BACKEND_ORIGIN ?? "http://localhost:3001";
 const PORT = Number(process.env.PORT ?? 5173);
 
-const PROXY_PREFIXES = ["/agent", "/agents", "/ingestion", "/scan", "/login", "/logout", "/oauth2/redirect", "/me"];
+const PROXY_PREFIXES = ["/agent", "/agents", "/ingestion", "/scan", "/chats", "/login", "/logout", "/oauth2/redirect", "/me"];
 
 function shouldProxy(pathname: string): boolean {
   return PROXY_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`));

@@ -1,13 +1,13 @@
 import express, { Router } from 'express'
-import { storeRepo } from '../services/embedding'
 import { normalizeRepoUrl } from '../services/repourl'
+import { getChatRepository, claimRepository, releaseRepository } from '../services/chatLock'
+import { latestSha, isCached, startIngestion, jobStatus } from '../services/ingestCache'
 import { rateLimit } from '../middleware/rate-limit.middleware'
 
 const ingestRouter = Router()
 ingestRouter.use(express.json())
 
-// in-memory, so it resets when the server restarts
-const jobs = new Map<string, 'processing' | 'ingested' | 'failed'>()
+const lockedMessage = (url: string) => `This chat is locked to ${url}. Start a new chat for another repository.`
 
 ingestRouter.post(
   '/',
@@ -23,10 +23,10 @@ ingestRouter.post(
     keyPrefix: 'repo-ingestion',
   }),
   async (req, res) => {
-    const { repository } = req.body ?? {}
+    const { repository, chatId } = req.body ?? {}
 
-    if (typeof repository !== 'string' || !repository) {
-      return res.status(400).json({ msg: 'repository is required' })
+    if (typeof repository !== 'string' || !repository || typeof chatId !== 'string' || !chatId) {
+      return res.status(400).json({ msg: 'repository and chatId are required' })
     }
 
     const repositoryUrl = normalizeRepoUrl(repository)
@@ -35,23 +35,42 @@ ingestRouter.post(
       return res.status(400).json({ msg: 'Enter a valid https://github.com/owner/repo URL' })
     }
 
-    if (jobs.get(repositoryUrl) !== 'processing') {
-      jobs.set(repositoryUrl, 'processing')
+    const userId = (req.user as { id: string }).id
+    const current = await getChatRepository(userId, chatId)
 
-      // no await: runs in the background
-      storeRepo(repositoryUrl)
-        .then(() => jobs.set(repositoryUrl, 'ingested'))
-        .catch((error) => {
-          console.error(error)
-          jobs.set(repositoryUrl, 'failed')
-        })
+    if (current === null) {
+      return res.status(404).json({ msg: 'Chat not found' })
+    }
+    if (current && current !== repositoryUrl) {
+      return res.status(409).json({ msg: lockedMessage(current) })
     }
 
-    return res.status(202).json({ msg: 'processing', repository: repositoryUrl })
+    // check the repository exists before locking, so a typo does not lock the chat
+    let sha: string
+    try {
+      sha = await latestSha(repositoryUrl)
+    } catch (error) {
+      console.error(error)
+      return res.status(400).json({ msg: 'Repository not found or not accessible' })
+    }
+
+    const locked = await claimRepository(userId, chatId, repositoryUrl)
+
+    if (locked !== repositoryUrl) {
+      return res.status(409).json({ msg: locked ? lockedMessage(locked) : 'Chat not found' })
+    }
+
+    if (await isCached(repositoryUrl, sha)) {
+      return res.json({ msg: 'ingested', repository: repositoryUrl, cached: true })
+    }
+
+    await startIngestion(repositoryUrl, sha, () => releaseRepository(userId, chatId, repositoryUrl))
+
+    return res.status(202).json({ msg: 'processing', repository: repositoryUrl, cached: false })
   }
 )
 
-ingestRouter.get('/status', (req, res) => {
+ingestRouter.get('/status', async (req, res) => {
   if (!req.isAuthenticated()) {
     return res.status(401).json({ msg: 'not logged in' })
   }
@@ -62,7 +81,13 @@ ingestRouter.get('/status', (req, res) => {
     return res.status(400).json({ msg: 'Enter a valid https://github.com/owner/repo URL' })
   }
 
-  return res.json({ status: jobs.get(repositoryUrl) ?? 'unknown' })
+  const status = await jobStatus(repositoryUrl)
+
+  if (status === 'failed' || status === 'unknown') {
+    await releaseRepository((req.user as { id: string }).id, String(req.query.chatId ?? ''), repositoryUrl)
+  }
+
+  return res.json({ status })
 })
 
 export default ingestRouter

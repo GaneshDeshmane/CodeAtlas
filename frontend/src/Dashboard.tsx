@@ -1,13 +1,14 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import "./DashboardNEW.css";
 import "./Dashboard.css";
-import { ingestRepository, askAgent, type Source } from "./api";
+import { askAgent, type Source } from "./api";
+import { listChats, createChat, ingestInChat, type Chat } from "./chatApi";
 import { runAgentTask, type AgentResult } from "./api"
 import ScanPanel from "./ScanPanel";
 type IngestState =
   | { kind: "idle" }
   | { kind: "pending" }
-  | { kind: "ok"; repository: string }
+  | { kind: "ok"; repository: string; cached: boolean }
   | { kind: "err"; message: string };
 
 type ChatMessage =
@@ -22,6 +23,10 @@ type AgentState =
   | { kind: "err"; message: string };
 
 type Mode = "ask" | "agent" | "scan";
+
+function chatTitle(chat: Chat) {
+  return chat.repository ? chat.repository.replace("https://github.com/", "") : "New chat";
+}
 
 function uid() {
   return Math.random().toString(36).slice(2);
@@ -71,31 +76,78 @@ export default function Dashboard({
   onBackToSite: () => void;
 }) {
   const [mode, setMode] = useState<Mode>("ask");
+  const [chats, setChats] = useState<Chat[]>([]);
+  const [chatId, setChatId] = useState("");
   const [repository, setRepository] = useState("");
   const [ingestState, setIngestState] = useState<IngestState>({ kind: "idle" });
   const [question, setQuestion] = useState("");
   const [asking, setAsking] = useState(false);
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  // messages are kept per chat, so switching does not mix them
+  const [messagesByChat, setMessagesByChat] = useState<Record<string, ChatMessage[]>>({});
 
   const [task, setTask] = useState("");
   const [agentState, setAgentState] = useState<AgentState>({ kind: "idle" });
 
+  const chat = chats.find((c) => c.id === chatId);
+  const lockedRepo = chat?.repository ?? "";
+  const messages = messagesByChat[chatId] ?? [];
+
+  const setMessages = (change: (m: ChatMessage[]) => ChatMessage[]) =>
+    setMessagesByChat((all) => ({ ...all, [chatId]: change(all[chatId] ?? []) }));
+
+  function openChat(next: Chat) {
+    setChatId(next.id);
+    setRepository(next.repository);
+    setIngestState({ kind: "idle" });
+    setQuestion("");
+    setTask("");
+    setAgentState({ kind: "idle" });
+  }
+
+  async function loadChats() {
+    let list = await listChats();
+    if (list.length === 0) list = [await createChat()];
+    setChats(list);
+    openChat(list[0]!);
+  }
+
+  useEffect(() => {
+    loadChats().catch((err) =>
+      setIngestState({ kind: "err", message: err instanceof Error ? err.message : "Could not load chats" }),
+    );
+  }, []);
+
+  async function handleNewChat() {
+    try {
+      const next = await createChat();
+      setChats((list) => [next, ...list.filter((c) => c.id !== next.id)]);
+      openChat(next);
+    } catch (err) {
+      setIngestState({ kind: "err", message: err instanceof Error ? err.message : "Could not create a chat" });
+    }
+  }
+
   async function handleIngest(e: React.FormEvent) {
     e.preventDefault();
     const repo = repository.trim();
-    if (!repo) return;
+    if (!repo || !chatId) return;
     setIngestState({ kind: "pending" });
     try {
-      const res = await ingestRepository(repo);
-      setIngestState({ kind: "ok", repository: res.repository });
+      const res = await ingestInChat(chatId, repo);
+      setChats((list) => list.map((c) => (c.id === chatId ? { ...c, repository: res.repository } : c)));
+      setRepository(res.repository);
+      setIngestState({ kind: "ok", repository: res.repository, cached: res.cached });
     } catch (err) {
+      // the server unlocks a chat when its first ingestion fails, so reload the list
+      const list = await listChats().catch(() => null);
+      if (list) setChats(list);
       setIngestState({ kind: "err", message: err instanceof Error ? err.message : "Ingestion failed" });
     }
   }
 
   async function handleAsk(e: React.FormEvent) {
     e.preventDefault();
-    const repo = repository.trim();
+    const repo = lockedRepo;
     const q = question.trim();
     if (!repo || !q || asking) return;
 
@@ -134,7 +186,7 @@ export default function Dashboard({
 
   async function handleRunTask(e: React.FormEvent) {
     e.preventDefault();
-    const repo = repository.trim();
+    const repo = lockedRepo;
     const t = task.trim();
     if (!repo || !t || agentState.kind === "running") return;
 
@@ -148,6 +200,9 @@ export default function Dashboard({
   }
 
   const agentRunning = agentState.kind === "running";
+  const busy = asking || agentRunning || ingestState.kind === "pending";
+  const ready = Boolean(lockedRepo) && ingestState.kind !== "pending";
+  const canCreateChat = !busy && chats.length > 0 && chats.every((c) => c.repository);
 
   return (
     <div className="dash">
@@ -171,9 +226,35 @@ export default function Dashboard({
 
       <div className="dash-body">
         <aside className="dash-sidebar">
+          <button
+            className="dash-btn"
+            type="button"
+            onClick={handleNewChat}
+            disabled={!canCreateChat}
+            title={canCreateChat ? "" : "Ingest a repository in your current new chat first"}
+          >
+            + New chat
+          </button>
+
+          <div style={{ display: "flex", flexDirection: "column", gap: 4, maxHeight: 220, overflowY: "auto" }}>
+            {chats.map((c) => (
+              <button
+                key={c.id}
+                className="dash-link-btn"
+                type="button"
+                onClick={() => openChat(c)}
+                disabled={busy}
+                aria-current={c.id === chatId}
+                style={{ textAlign: "left", opacity: c.id === chatId ? 1 : 0.6, flexShrink: 0 }}
+              >
+                {chatTitle(c)}
+              </button>
+            ))}
+          </div>
+
           <form onSubmit={handleIngest} style={{ display: "flex", flexDirection: "column", gap: 10 }}>
             <label className="dash-field-label" htmlFor="repo-input">
-              GitHub repository
+              GitHub repository {lockedRepo && "(locked)"}
             </label>
             <input
               id="repo-input"
@@ -182,14 +263,17 @@ export default function Dashboard({
               placeholder="https://github.com/owner/repo"
               value={repository}
               onChange={(e) => setRepository(e.target.value)}
+              readOnly={Boolean(lockedRepo) || ingestState.kind === "pending"}
               required
             />
-            <button className="dash-btn" type="submit" disabled={ingestState.kind === "pending" || !repository.trim()}>
-              {ingestState.kind === "pending" ? "Ingesting…" : "Ingest repository"}
+            <button className="dash-btn" type="submit" disabled={!chatId || busy || !repository.trim()}>
+              {ingestState.kind === "pending" ? "Ingesting…" : lockedRepo ? "Sync latest commits" : "Ingest repository"}
             </button>
 
             {ingestState.kind === "ok" && (
-              <div className="dash-status ok">Ingested {ingestState.repository}. You can ask questions now.</div>
+              <div className="dash-status ok">
+                {ingestState.cached ? "Already up to date." : "Ingested."} You can ask questions now.
+              </div>
             )}
             {ingestState.kind === "err" && <div className="dash-status err">{ingestState.message}</div>}
             {ingestState.kind === "pending" && (
@@ -198,9 +282,7 @@ export default function Dashboard({
           </form>
 
           <p className="dash-hint">
-            Ingest a repository once, then ask questions about it, or switch to Agent to turn a task into a
-            validated code change and Pull Request. Re-ingesting the same URL is safe to skip once it's already been
-            processed.
+            Each chat works with one repository. After ingesting it, start a new chat for another one.
           </p>
         </aside>
 
@@ -287,12 +369,12 @@ export default function Dashboard({
                 <input
                   className="dash-input"
                   type="text"
-                  placeholder={repository.trim() ? "Ask something about this repository…" : "Enter a repository above first"}
+                  placeholder={ready ? "Ask something about this repository…" : "Ingest a repository first"}
                   value={question}
                   onChange={(e) => setQuestion(e.target.value)}
-                  disabled={!repository.trim() || asking}
+                  disabled={!ready || asking}
                 />
-                <button className="dash-btn" type="submit" disabled={!repository.trim() || !question.trim() || asking}>
+                <button className="dash-btn" type="submit" disabled={!ready || !question.trim() || asking}>
                   {asking ? "Asking…" : "Ask"}
                 </button>
               </form>
@@ -307,19 +389,19 @@ export default function Dashboard({
                   id="task-input"
                   className="dash-input agent-textarea"
                   placeholder={
-                    repository.trim()
+                    ready
                       ? "e.g. Add input validation to the signup handler and update the error message"
-                      : "Enter a repository on the left first"
+                      : "Ingest a repository first"
                   }
                   value={task}
                   onChange={(e) => setTask(e.target.value)}
-                  disabled={!repository.trim() || agentRunning}
+                  disabled={!ready || agentRunning}
                 />
                 <div className="agent-actions">
                   <button
                     className="dash-btn"
                     type="submit"
-                    disabled={!repository.trim() || !task.trim() || agentRunning}
+                    disabled={!ready || !task.trim() || agentRunning}
                   >
                     {agentRunning ? "Working…" : "Run agent"}
                   </button>
@@ -368,7 +450,7 @@ export default function Dashboard({
           ) : null}
 
           <div style={{ display: mode === "scan" ? "contents" : "none" }}>
-            <ScanPanel repository={repository} />
+            <ScanPanel key={chatId} repository={lockedRepo} />
           </div>
         </main>
       </div>

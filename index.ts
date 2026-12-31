@@ -8,6 +8,7 @@ import { agentRunRouter } from "./agent/agent";
 import ingestRouter from "./routes/ingest";
 import {userRouter} from "./routes/user";
 import scanRouter from './routes/scan'
+import chatsRouter from './routes/chats'
 
 const app = express()
 app.use(express.json())
@@ -35,6 +36,7 @@ app.use(
 
 app.use(passport.initialize());
 app.use(passport.session());
+app.use('/chats', chatsRouter)
 app.use('/scan', scanRouter)
 app.use('/agents',agentRunRouter)
 app.use('/agent',agentRouter)
